@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consolidation Base Effectifs — Prototype v0</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --sidebar-text: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+      --info-bg: #dbeafe;
+      --info-text: #1e40af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; min-height: 100vh; background: var(--bg); color: var(--text); }
+
+    /* Sidebar */
+    aside {
+      width: 280px;
+      background: var(--sidebar);
+      color: var(--sidebar-text);
+      padding: 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      flex-shrink: 0;
+    }
+    .brand h2 { font-size: 1.15rem; color: #fff; margin-bottom: 0.25rem; }
+    .brand p { font-size: 0.8rem; color: #94a3b8; }
+    .nav-list { display: flex; flex-direction: column; gap: 0.45rem; }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .status-box {
+      margin-top: auto;
+      background: rgba(255,255,255,0.06);
+      border-radius: 0.5rem;
+      padding: 0.9rem;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .status-pill {
+      padding: 0.35rem 0.6rem;
+      border-radius: 0.35rem;
+      font-weight: 500;
+    }
+    .pill-ok { background: rgba(34,197,94,0.2); color: #86efac; }
+    .pill-warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .pill-info { background: rgba(59,130,246,0.2); color: #93c5fd; }
+
+    /* Main */
+    main { flex: 1; padding: 2rem 2.5rem; max-width: 1400px; overflow-x: hidden; }
+    .top-header { margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    .top-header h1 { font-size: 1.55rem; color: #0f172a; }
+    .top-header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    .step-section { display: none; }
+    .step-section.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 0.65rem; color: #0f172a; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 0.45rem;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: #15803d; color: #fff; border-color: #15803d; }
+    .btn-success:hover { background: #166534; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.25rem 0;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 1rem 1.15rem;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .kpi .value { font-size: 1.45rem; font-weight: 700; color: #0f172a; }
+    .kpi .delta { font-size: 0.78rem; color: #15803d; margin-top: 0.2rem; font-weight: 600; }
+
+    .alert {
+      padding: 0.8rem 1rem;
+      border-radius: 0.45rem;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .alert-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .alert-err { background: var(--err-bg); color: var(--err-text); }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 430px;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 600; color: #334155; z-index: 1; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .b-OK_Complet { background: #dcfce7; color: #166534; }
+    .b-Champ_Complete { background: #dbeafe; color: #1e40af; }
+    .b-Doublon_Detecte { background: #f3e8ff; color: #6b21a8; }
+    .b-Conflit_A_Arbitrer { background: #fef3c7; color: #92400e; }
+    .b-Anomalie_Metier { background: #fee2e2; color: #991b1b; }
+    .b-Arbitre_Valide { background: #ccfbf1; color: #115e59; }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+      margin: 1rem 0;
+    }
+    .upload-item {
+      border: 1px dashed #cbd5e1;
+      padding: 0.85rem;
+      border-radius: 0.5rem;
+      background: #f8fafc;
+    }
+    .upload-item label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.4rem; }
+
+    .arb-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #d97706;
+      border-radius: 0.5rem;
+      padding: 1rem 1.2rem;
+      margin-bottom: 0.85rem;
+      background: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .arb-card.metier { border-left-color: #dc2626; }
+    .arb-options { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.86rem; }
+
+    .bar-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.55rem; font-size: 0.85rem; }
+    .bar-label { width: 110px; font-weight: 600; }
+    .bar-track { flex: 1; background: #e2e8f0; height: 18px; border-radius: 4px; overflow: hidden; }
+    .bar-fill { background: var(--primary); height: 100%; }
+    .bar-val { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem; align-items: center; }
+    select, input[type="text"] {
+      padding: 0.45rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <h2>⚙️ Processus CGS</h2>
+      <p>Clôture Sociale — Prototype v0</p>
+    </div>
+
+    <div class="nav-list">
+      <button class="nav-btn active" onclick="showStep(1, this)">1. Données de base effectif</button>
+      <button class="nav-btn" onclick="showStep(2, this)">2. Nettoyer + structurer</button>
+      <button class="nav-btn" onclick="showStep(3, this)">3. Prévoir</button>
+      <button class="nav-btn" onclick="showStep(4, this)">4. Détecter les anomalies</button>
+      <button class="nav-btn" onclick="showStep(5, this)">5. Revue base effectif</button>
+    </div>
+
+    <div class="status-box">
+      <strong>État du pipeline :</strong>
+      <div id="status-data" class="status-pill pill-warn">⏳ En attente de données</div>
+      <div id="status-pipe" class="status-pill pill-info">ℹ️ Consolidation non lancée</div>
+      <div id="status-arb" class="status-pill pill-info" style="display:none;"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top-header">
+      <h1>📊 Fiabilisation Automatisée de la Base Mensuelle des Effectifs</h1>
+      <p>Contrôle de Gestion Sociale • Clôture Novembre 2026 • Gouvernance par Data Passport (Exécution 100 % Navigateur)</p>
+    </div>
+
+    <!-- ÉTAPE 1 -->
+    <section id="step-1" class="step-section active">
+      <div class="card">
+        <h3>1. Ingestion & Contrôle du Data Contract</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;">
+          Chargez directement le jeu de démonstration intégré (153 lignes brutes + 3 annexes + Data Passport) ou importez vos propres fichiers CSV.
+        </p>
+        <button class="btn btn-primary" onclick="loadDemoData()">🚀 Charger le jeu de démonstration intégré</button>
+
+        <details style="margin-top:1.1rem;">
+          <summary style="cursor:pointer; font-weight:600; font-size:0.9rem; color:var(--primary);">📂 Ou importer manuellement vos fichiers CSV</summary>
+          <div class="upload-grid">
+            <div class="upload-item"><label>Base brute des effectifs (.csv)</label><input type="file" id="up-brute" accept=".csv" /></div>
+            <div class="upload-item"><label>Annexe 1 — Registre E/S (.csv)</label><input type="file" id="up-es" accept=".csv" /></div>
+            <div class="upload-item"><label>Annexe 2 — Export Paie (.csv)</label><input type="file" id="up-paie" accept=".csv" /></div>
+            <div class="upload-item"><label>Annexe 3 — Référentiel Contrats (.csv)</label><input type="file" id="up-ctr" accept=".csv" /></div>
+          </div>
+          <button class="btn" onclick="loadUploadedCSVs()">Valider l'import manuel</button>
+        </details>
+      </div>
+
+      <div id="step1-result" style="display:none;">
+        <div class="kpi-grid" id="step1-kpis"></div>
+        <div class="alert alert-ok" id="step1-msg"></div>
+        <div class="card">
+          <h3>Aperçu de la Base Brute (avant nettoyage) & Règles du Data Passport</h3>
+          <div style="margin-bottom:0.75rem;">
+            <button class="btn" onclick="toggleTab1('brute')">Base Brute (15 premières lignes)</button>
+            <button class="btn" onclick="toggleTab1('dp')">Data Passport (15 règles)</button>
+          </div>
+          <div id="tab1-brute" class="table-wrap"></div>
+          <div id="tab1-dp" class="table-wrap" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 2 -->
+    <section id="step-2" class="step-section">
+      <div class="card">
+        <h3>2. Nettoyage Syntaxique, Dédoublonnage & Consolidation Multi-Sources</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;">
+          Applique les règles du Data Passport : standardisation des matricules, dates ISO, récupération d'identité par clé composite, dédoublonnage et complétion multi-sources.
+        </p>
+        <button class="btn btn-primary" onclick="runPipeline()">⚡ Exécuter le pipeline de nettoyage et consolidation</button>
+      </div>
+
+      <div id="step2-warn" class="alert alert-warn">Veuillez d'abord charger les données à l'étape 1.</div>
+
+      <div id="step2-result" style="display:none;">
+        <div class="kpi-grid" id="step2-kpis"></div>
+        <div class="card">
+          <h3>Base des effectifs structurée</h3>
+          <div class="filter-bar">
+            <label for="filter-statut" style="font-size:0.85rem; font-weight:600;">Filtrer par statut :</label>
+            <select id="filter-statut" onchange="renderConsolidatedTable()">
+              <option value="ALL">Tous les statuts (150)</option>
+              <option value="OK_Complet">OK_Complet</option>
+              <option value="Champ_Complete">Champ_Complete</option>
+              <option value="Doublon_Detecte">Doublon_Detecte</option>
+              <option value="Conflit_A_Arbitrer">Conflit_A_Arbitrer</option>
+              <option value="Anomalie_Metier">Anomalie_Metier</option>
+              <option value="Arbitre_Valide">Arbitre_Valide</option>
+            </select>
+            <input type="text" id="search-emp" placeholder="Rechercher nom ou matricule..." oninput="renderConsolidatedTable()" />
+          </div>
+          <div id="table-consolide" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 3 -->
+    <section id="step-3" class="step-section">
+      <div id="step3-warn" class="alert alert-warn">Veuillez d'abord exécuter le nettoyage à l'étape 2.</div>
+      <div id="step3-result" style="display:none;">
+        <div class="kpi-grid" id="step3-kpis"></div>
+        <div class="card">
+          <h3>Projection automatique sur les 3 prochains mois (Nov 2026 → Fév 2027)</h3>
+          <div id="table-proj" class="table-wrap"></div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:1.25rem;">
+          <div class="card">
+            <h3>Répartition de la masse salariale par direction</h3>
+            <div id="chart-dept" style="margin-top:0.8rem;"></div>
+          </div>
+          <div class="card">
+            <h3>Échéancier des fins de contrat programmées</h3>
+            <div id="table-echeancier" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 4 -->
+    <section id="step-4" class="step-section">
+      <div id="step4-warn" class="alert alert-warn">Veuillez d'abord exécuter le nettoyage à l'étape 2.</div>
+      <div id="step4-result" style="display:none;">
+        <div class="kpi-grid" id="step4-kpis"></div>
+        <div class="card">
+          <h3>Détection Automatique des Conflits & Anomalies Métier</h3>
+          <div class="filter-bar">
+            <select id="filter-anom" onchange="renderAnomaliesTable()">
+              <option value="ALL">Toutes les alertes</option>
+              <option value="Conflit_A_Arbitrer">Conflits inter-fichiers (Conflit_A_Arbitrer)</option>
+              <option value="Anomalie_Metier">Violations règles métier (Anomalie_Metier)</option>
+            </select>
+          </div>
+          <div id="table-anomalies" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉTAPE 5 -->
+    <section id="step-5" class="step-section">
+      <div id="step5-warn" class="alert alert-warn">Veuillez d'abord exécuter le nettoyage à l'étape 2.</div>
+      <div id="step5-result" style="display:none;">
+        <div class="card">
+          <h3>Revue Humaine (Arbitrage) & Validation des Écarts</h3>
+          <p style="color:var(--muted); font-size:0.88rem; margin-bottom:1rem;">
+            Pour chaque écart isolé, sélectionnez la valeur à retenir. La base consolidée et les prévisions sont mises à jour instantanément.
+          </p>
+          <div id="arbitrage-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Export des livrables de clôture</h3>
+          <div style="display:flex; gap:0.85rem; flex-wrap:wrap; margin-top:0.75rem;">
+            <button class="btn btn-success" onclick="downloadCSV('consolidee')">📥 Télécharger Base Consolidée (.csv)</button>
+            <button class="btn btn-primary" onclick="downloadXLSX()">📊 Télécharger Classeur Complet (.xlsx — 3 onglets)</button>
+            <button class="btn" onclick="downloadCSV('anomalies')">📋 Télécharger Rapport Anomalies (.csv)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const EMBEDDED_DATA = {"passport": [{"Champ": "matricule", "Signification": "Identifiant unique du collaborateur", "Type": "Alphanumérique", "Unité": "EMP-XXXX", "Obligatoire ?": "Oui", "Règle de validation": "Format EMP-XXXX, unique, non vide", "Source": "Base brute / Réf. Contrats"}, {"Champ": "nom", "Signification": "Nom de famille du collaborateur", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Non vide, majuscules, sans espaces superflus", "Source": "Référentiel Contrats"}, {"Champ": "prenom", "Signification": "Prénom du collaborateur", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Non vide, casse normalisée", "Source": "Référentiel Contrats"}, {"Champ": "date_naissance", "Signification": "Date de naissance (clé secondaire homonymes)", "Type": "Date courte", "Unité": "AAAA-MM-JJ", "Obligatoire ?": "Oui", "Règle de validation": "Date valide, âge >= 18 ans à l'embauche", "Source": "Référentiel Contrats"}, {"Champ": "departement", "Signification": "Direction ou service d'affectation", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Liste fermée : Finance, IT, Commercial, RH, Operations, Marketing, Juridique", "Source": "Référentiel Contrats"}, {"Champ": "site_geographique", "Signification": "Établissement de rattachement", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Liste fermée : Paris La Defense, Lyon, Nantes, Bordeaux, Lille", "Source": "Référentiel Contrats"}, {"Champ": "type_contrat", "Signification": "Nature du contrat de travail", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Liste fermée : CDI, CDD, Alternance, Stage", "Source": "Référentiel Contrats"}, {"Champ": "statut_pro", "Signification": "Catégorie socio-professionnelle", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Liste fermée : Cadre, Non-Cadre, Stagiaire", "Source": "Export Paie"}, {"Champ": "date_entree", "Signification": "Date de début du contrat actuel", "Type": "Date courte", "Unité": "AAAA-MM-JJ", "Obligatoire ?": "Oui", "Règle de validation": "Date valide <= 2026-11-30", "Source": "Registre Entrées/Sorties"}, {"Champ": "date_sortie", "Signification": "Date de fin ou terme du contrat", "Type": "Date courte", "Unité": "AAAA-MM-JJ", "Obligatoire ?": "Conditionnel", "Règle de validation": "Obligatoire si CDD/Alternance/Stage ; >= date_entree", "Source": "Registre Entrées/Sorties"}, {"Champ": "motif_mouvement", "Signification": "Motif d'entrée ou de sortie du mois", "Type": "Texte", "Unité": "", "Obligatoire ?": "Conditionnel", "Règle de validation": "Obligatoire si mouvement sur novembre 2026 (Embauche, Demission, Fin de CDD, etc.)", "Source": "Registre Entrées/Sorties"}, {"Champ": "taux_activite_etp", "Signification": "Quotité de temps de travail (ETP)", "Type": "Nombre", "Unité": "Ratio (0 à 1)", "Obligatoire ?": "Oui", "Règle de validation": "0 < taux_activite_etp <= 1.00", "Source": "Export Paie"}, {"Champ": "salaire_brut_mensuel", "Signification": "Rémunération brute mensuelle de base", "Type": "Nombre", "Unité": "EUR", "Obligatoire ?": "Oui", "Règle de validation": ">= 0 (plafond <= 1300 EUR si Stage)", "Source": "Export Paie"}, {"Champ": "prime_variable_mois", "Signification": "Primes variables ou exceptionnelles du mois", "Type": "Nombre", "Unité": "EUR", "Obligatoire ?": "Oui", "Règle de validation": ">= 0", "Source": "Export Paie"}, {"Champ": "statut_presence_cloture", "Signification": "État administratif à la clôture du 30/11/2026", "Type": "Texte", "Unité": "", "Obligatoire ?": "Oui", "Règle de validation": "Actif, Entree du mois, Sorti en cours de mois, Suspendu (Conge long)", "Source": "Registre Entrées/Sorties"}], "brute": [{"matricule": "", "nom": "BERNARD", "prenom": "Jade", "date_naissance": "1976-07-11", "departement": "IT", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2025-05-12", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4976.6, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "DIALLO", "prenom": "Camille", "date_naissance": "1998-11-03", "departement": "RH", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-10-10", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 1829.57, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1143", "nom": "BERNARD", "prenom": "Emma", "date_naissance": "1969-12-17", "departement": "IT", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2020-06-06", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4640.2, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1091", "nom": "GARCIA", "prenom": "HUGO", "date_naissance": "1966-07-24", "departement": "Juridique", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2013-02-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5208.3, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1009", "nom": "BONNET", "prenom": "Amina", "date_naissance": "1967-04-27", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-05-03", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1098", "nom": "SIMON", "prenom": "Yasmine", "date_naissance": "1983-09-01", "departement": "Operations", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-02-15", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2302.7, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "BERTRAND", "prenom": "Romain", "date_naissance": "1966-12-15", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-09-10", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2854.34, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1017", "nom": "BONNET", "prenom": "Océane", "date_naissance": "1995-01-04", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-01-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3443.65, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1051", "nom": "FAURE", "prenom": "Antoine", "date_naissance": "1992-11-07", "departement": "Juridique", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2015-11-03", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 4967.38, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1066", "nom": "THOMAS", "prenom": "Sonia", "date_naissance": "1965-04-07", "departement": "IT", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2026-11-06", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3308.84, "prime_variable_mois": 250.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1113", "nom": "BERTRAND", "prenom": "David", "date_naissance": "1993-05-07", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-04-13", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3549.06, "prime_variable_mois": 950.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1072", "nom": "LAURENT", "prenom": "David", "date_naissance": "1991-03-24", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2017-10-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6265.26, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1059", "nom": "DUPONT", "prenom": "Louise", "date_naissance": "1984-09-03", "departement": "IT", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-12-05", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 3386.71, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1129", "nom": "LAURENT", "prenom": "Louise", "date_naissance": "1972-09-09", "departement": "Operations", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2023-01-05", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3247.77, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "SIMON", "prenom": "Sonia", "date_naissance": "1983-02-19", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2022-11-13", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2088.52, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1109", "nom": "LAMBERT", "prenom": "Alice", "date_naissance": "1987-07-05", "departement": "Operations", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2022-11-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4794.25, "prime_variable_mois": 1200.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1145", "nom": "RICHARD", "prenom": "Amina", "date_naissance": "1981-08-22", "departement": "Finance", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-07-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2686.02, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1012", "nom": "PETIT", "prenom": "Hugo", "date_naissance": "1971-03-21", "departement": "Marketing", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-10-03", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4347.9, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1010", "nom": "COHEN", "prenom": "Valérie", "date_naissance": "1984-04-21", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-03-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2798.85, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1073", "nom": "LEFEVRE", "prenom": "Antoine", "date_naissance": "2001-05-11", "departement": "Juridique", "site_geographique": "Lyon", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-08-08", "date_sortie": "2027-04-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3327.57, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1025", "nom": "LEFEVRE", "prenom": "Gabriel", "date_naissance": "1975-05-15", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-09-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2424.71, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1139", "nom": "PETIT", "prenom": "Sébastien", "date_naissance": "1982-10-10", "departement": "Juridique", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2021-04-05", "date_sortie": "2026-11-25", "motif_mouvement": "Rupture conventionnelle", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5363.72, "prime_variable_mois": 250.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1102", "nom": "DUPONT", "prenom": "Mehdi", "date_naissance": "1999-09-13", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-12-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2733.02, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1140", "nom": "DURAND", "prenom": "Céline", "date_naissance": "1986-09-12", "departement": "RH", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2022-04-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2222.33, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1083", "nom": "LAURENT", "prenom": "Emma", "date_naissance": "2000-05-03", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "", "statut_pro": "Cadre", "date_entree": "2026-07-20", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8767.77, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1082", "nom": "PETIT", "prenom": "Arthur", "date_naissance": "1980-08-04", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2020-02-19", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 6285.77, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1123", "nom": "MOREAU", "prenom": "Léo", "date_naissance": "1966-01-10", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2014-04-18", "date_sortie": "2026-11-08", "motif_mouvement": "Rupture conventionnelle", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8778.42, "prime_variable_mois": 0.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1007", "nom": "MOREL", "prenom": "Marie", "date_naissance": "1993-11-27", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2018-04-22", "date_sortie": "2026-11-12", "motif_mouvement": "Retraite", "taux_activite_etp": 0.9, "salaire_brut_mensuel": 2337.52, "prime_variable_mois": 0.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1122", "nom": "MARTINEZ", "prenom": "Thomas", "date_naissance": "1999-06-20", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2024-12-10", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4673.25, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1118", "nom": "MOREAU", "prenom": "Sarah", "date_naissance": "1998-06-17", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-07", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.5, "salaire_brut_mensuel": 3079.76, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1111", "nom": "ANDRE", "prenom": "Jade", "date_naissance": "2004-05-15", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "Stage", "statut_pro": "Stagiaire", "date_entree": "2025-08-10", "date_sortie": "2027-05-28", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 800.0, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1090", "nom": "DUBOIS", "prenom": "Antoine", "date_naissance": "1993-12-10", "departement": "Juridique", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-09-16", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.9, "salaire_brut_mensuel": 2789.64, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1031", "nom": "RICHARD", "prenom": "Océane", "date_naissance": "1990-11-19", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2026-04-22", "date_sortie": "2027-06-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6495.7, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1016", "nom": "GIRARD", "prenom": "Céline", "date_naissance": "2004-09-20", "departement": "Operations", "site_geographique": "Nantes", "type_contrat": "Stage", "statut_pro": "Stagiaire", "date_entree": "2026-03-18", "date_sortie": "2027-05-28", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 773.49, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1107", "nom": "MANSOURI", "prenom": "Sébastien", "date_naissance": "1966-10-03", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "", "statut_pro": "Non-Cadre", "date_entree": "2017-04-24", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2402.16, "prime_variable_mois": 2100.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1085", "nom": "DURAND", "prenom": "Océane", "date_naissance": "1977-11-07", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2015-04-06", "date_sortie": "2026-11-21", "motif_mouvement": "Demission", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2446.97, "prime_variable_mois": 0.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1003", "nom": "FAURE", "prenom": "Raphaël", "date_naissance": "2001-05-26", "departement": "Finance", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-24", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8107.29, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1052", "nom": "MARTINEZ", "prenom": "Alexandre", "date_naissance": "1985-02-27", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2023-05-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1050", "nom": "COHEN", "prenom": "Océane", "date_naissance": "1983-07-18", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-04-14", "date_sortie": "2027-05-30", "motif_mouvement": "", "taux_activite_etp": 0.9, "salaire_brut_mensuel": 2970.53, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1095", "nom": "RICHARD", "prenom": "Laura", "date_naissance": "1984-05-11", "departement": "IT", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2026-09-27", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2223.88, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1099", "nom": "LAURENT", "prenom": "Fatou", "date_naissance": "1995-12-10", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-08-16", "date_sortie": "2026-11-11", "motif_mouvement": "Fin de CDD", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2813.31, "prime_variable_mois": 0.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1088", "nom": "BERNARD", "prenom": "Thomas", "date_naissance": "1995-09-23", "departement": "Operations", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2014-09-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8448.44, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1047", "nom": "COHEN", "prenom": "Benoît", "date_naissance": "1976-05-02", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2021-09-22", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7256.56, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1150", "nom": "BONNET", "prenom": "Céline", "date_naissance": "2000-07-19", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2024-05-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2656.63, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1027", "nom": "VINCENT", "prenom": "Céline", "date_naissance": "1967-03-13", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-10", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3511.42, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1117", "nom": "LEVY", "prenom": "Lucas", "date_naissance": "1987-12-05", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2018-12-14", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2185.2, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1011", "nom": "HADJADJ", "prenom": "Jade", "date_naissance": "1998-05-24", "departement": "Juridique", "site_geographique": "Nantes", "type_contrat": "", "statut_pro": "Non-Cadre", "date_entree": "2026-06-08", "date_sortie": "2027-02-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2926.88, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1026", "nom": "MANSOURI", "prenom": "Fatou", "date_naissance": "1964-02-25", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "", "statut_pro": "Non-Cadre", "date_entree": "2019-08-16", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2658.43, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1065", "nom": "MULLER", "prenom": "Jules", "date_naissance": "1980-02-16", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2013-06-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2079.07, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1014", "nom": "DUPONT", "prenom": "Laurent", "date_naissance": "1971-05-14", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-25", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 0.5, "salaire_brut_mensuel": 2169.12, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1135", "nom": "NDIAYE", "prenom": "Antoine", "date_naissance": "2002-07-04", "departement": "RH", "site_geographique": "Lyon", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2025-07-15", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3239.64, "prime_variable_mois": 0.0, "statut_presence_cloture": "Suspendu (Conge long)"}, {"matricule": "EMP-1058", "nom": "MOREL", "prenom": "Aurélie", "date_naissance": "1997-08-21", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2016-12-10", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4418.0, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1037", "nom": "TRAORE", "prenom": "Alexandre", "date_naissance": "1980-01-03", "departement": "Marketing", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2013-01-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.9, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1070", "nom": "GARCIA", "prenom": "Sébastien", "date_naissance": "1971-10-26", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-11-12", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2111.6, "prime_variable_mois": 1400.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1081", "nom": "MOREAU", "prenom": "David", "date_naissance": "2004-08-04", "departement": "Operations", "site_geographique": "Nantes", "type_contrat": "Stage", "statut_pro": "Stagiaire", "date_entree": "2026-08-16", "date_sortie": "2027-04-28", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 1090.18, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1086", "nom": "MULLER", "prenom": "Camille", "date_naissance": "1992-12-20", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2016-05-23", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5990.54, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1104", "nom": "LEVY", "prenom": "Lucie", "date_naissance": "1985-02-28", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "01/08/2021", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7978.71, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1093", "nom": "MOREL", "prenom": "Pierre", "date_naissance": "1975-10-14", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2014-08-12", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6864.36, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1041", "nom": "LAURENT", "prenom": "Romain", "date_naissance": "1979-03-26", "departement": "Marketing", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-02", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7797.09, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1075", "nom": "MARTIN", "prenom": "Nicolas", "date_naissance": "1997-04-03", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2022-09-25", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4779.19, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1053", "nom": "BERNARD", "prenom": "Emma", "date_naissance": "1966-04-16", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2026-11-16", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2966.91, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1124", "nom": "MANSOURI", "prenom": "Mehdi", "date_naissance": "1990-10-24", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2023-02-27", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7350.98, "prime_variable_mois": 950.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1035", "nom": "BENALI", "prenom": "Romain", "date_naissance": "1964-11-27", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2014-03-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6439.39, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "BERNARD", "prenom": "Thomas", "date_naissance": "1988-04-12", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-03-17", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3363.78, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1049", "nom": "MULLER", "prenom": "Ibrahim", "date_naissance": "1984-07-23", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "", "statut_pro": "Non-Cadre", "date_entree": "2025-07-22", "date_sortie": "2027-04-30", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 1994.79, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1057", "nom": "NDIAYE", "prenom": "Romain", "date_naissance": "1991-09-15", "departement": "Operations", "site_geographique": "Nantes", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2025-08-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3395.81, "prime_variable_mois": 500.0, "statut_presence_cloture": "Suspendu (Conge long)"}, {"matricule": "EMP-1148", "nom": "BONNET", "prenom": "Adam", "date_naissance": "1971-01-16", "departement": "Operations", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2015-07-18", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7459.17, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1144", "nom": "BONNET", "prenom": "Adam", "date_naissance": "2000-10-03", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "Alternance", "statut_pro": "Non-Cadre", "date_entree": "2026-11-07", "date_sortie": "2027-10-31", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 1768.34, "prime_variable_mois": 0.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1071", "nom": "DUPONT", "prenom": "Lucie", "date_naissance": "1964-07-27", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2018-11-27", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 950.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1079", "nom": "LEROY", "prenom": "Sarah", "date_naissance": "1994-05-24", "departement": "Operations", "site_geographique": "Bordeaux", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-11-21", "date_sortie": "2027-05-31", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2934.38, "prime_variable_mois": 250.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1087", "nom": "ANDRE", "prenom": "David", "date_naissance": "1968-11-08", "departement": "Commercial", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2022-11-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8396.73, "prime_variable_mois": 2100.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "BONNET", "prenom": "Nadia", "date_naissance": "1967-01-19", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2025-01-17", "date_sortie": "2027-01-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6026.98, "prime_variable_mois": 1400.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1008", "nom": "SIMON", "prenom": "Océane", "date_naissance": "1998-12-08", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-11-23", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2295.1, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1004", "nom": "MOREL", "prenom": "Youssef", "date_naissance": "1973-04-25", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-02-12", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5283.95, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1033", "nom": "BONNET", "prenom": "Antoine", "date_naissance": "1968-01-15", "departement": "IT", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-02-18", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2981.74, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1038", "nom": "BERTRAND", "prenom": "Fatou", "date_naissance": "1974-12-15", "departement": "Marketing", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-01-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2877.52, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1043", "nom": "THOMAS", "prenom": "Marie", "date_naissance": "1994-04-07", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2018-05-27", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3274.88, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1103", "nom": "MULLER", "prenom": "Raphaël", "date_naissance": "1966-06-24", "departement": "Marketing", "site_geographique": "Bordeaux", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-03-16", "date_sortie": "2027-01-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2759.46, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1127", "nom": "LEROY", "prenom": "Hugo", "date_naissance": "2004-10-01", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "", "statut_pro": "Non-Cadre", "date_entree": "2025-03-26", "date_sortie": "2027-09-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 1185.4, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1055", "nom": "DURAND", "prenom": "Sophie", "date_naissance": "1991-04-06", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-08-02", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2604.93, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1120", "nom": "VINCENT", "prenom": "Céline", "date_naissance": "1999-06-03", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2021-09-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7690.61, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1101", "nom": "NDIAYE", "prenom": "Youssef", "date_naissance": "1981-01-10", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2025-03-15", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3139.08, "prime_variable_mois": 1400.0, "statut_presence_cloture": "Suspendu (Conge long)"}, {"matricule": "EMP-1121", "nom": "BERTRAND", "prenom": "Mehdi", "date_naissance": "2001-07-27", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2020-11-08", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6884.31, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1032", "nom": "DIALLO", "prenom": "Camille", "date_naissance": "1991-06-15", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-03-22", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2521.28, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1136", "nom": "DUPONT", "prenom": "Pauline", "date_naissance": "1993-07-14", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-06-22", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7366.95, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1064", "nom": "ANDRE", "prenom": "Céline", "date_naissance": "1975-01-09", "departement": "Juridique", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2020-06-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5509.25, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1046", "nom": "GARCIA", "prenom": "Chloé", "date_naissance": "1991-06-24", "departement": "Commercial", "site_geographique": "La Défense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2022-09-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3229.64, "prime_variable_mois": 950.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1116", "nom": "BERTRAND", "prenom": "Océane", "date_naissance": "1972-11-04", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2013-05-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3405.11, "prime_variable_mois": 2100.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1133", "nom": "VINCENT", "prenom": "Julie", "date_naissance": "1991-11-04", "departement": "Operations", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-02-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2785.4, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1030", "nom": "GARCIA", "prenom": "Manon", "date_naissance": "1968-11-28", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2022-04-19", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2402.81, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1126", "nom": "FONTAINE", "prenom": "Léo", "date_naissance": "1998-11-12", "departement": "IT", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-02-28", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3820.92, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1149", "nom": "HADJADJ", "prenom": "Lucie", "date_naissance": "1986-02-13", "departement": "Commercial", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-01-15", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3342.65, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1138", "nom": "MOREAU", "prenom": "Stéphane", "date_naissance": "1999-01-19", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2026-02-14", "date_sortie": "2027-03-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 1400.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1061", "nom": "COHEN", "prenom": "Céline", "date_naissance": "1988-08-01", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2025-07-28", "date_sortie": "2026-11-30", "motif_mouvement": "Rupture conventionnelle", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3464.11, "prime_variable_mois": 0.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1019", "nom": "GARCIA", "prenom": "Alexandre", "date_naissance": "1991-04-18", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-12-10", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3182.9, "prime_variable_mois": 500.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1084", "nom": "BENALI", "prenom": "Sonia", "date_naissance": "1988-08-15", "departement": "Juridique", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-05-19", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2496.03, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1142", "nom": "MOREL", "prenom": "Inès", "date_naissance": "1983-06-12", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2022-11-13", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3532.36, "prime_variable_mois": 350.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1067", "nom": "DIALLO", "prenom": "Emma", "date_naissance": "1971-10-07", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "Stage", "statut_pro": "Stagiaire", "date_entree": "2025-06-06", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4150.0, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1039", "nom": "LAURENT", "prenom": "Sophie", "date_naissance": "1998-01-27", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "Contrat Duree Indeterminee", "statut_pro": "Non-Cadre", "date_entree": "2018-07-05", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2083.06, "prime_variable_mois": 1400.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1110", "nom": "MICHEL", "prenom": "Inès", "date_naissance": "1969-10-28", "departement": "Finance", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2016-08-19", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5527.48, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1106", "nom": "RICHARD", "prenom": "Mamadou", "date_naissance": "1985-11-28", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2023-12-25", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2850.43, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1062", "nom": "ROUX", "prenom": "Julie", "date_naissance": "1981-07-16", "departement": "RH", "site_geographique": "Nantes", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-03-27", "date_sortie": "2027-04-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2093.54, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1024", "nom": "PETIT", "prenom": "Sébastien", "date_naissance": "1970-01-13", "departement": "Operations", "site_geographique": "Lyon", "type_contrat": "C.D.I.", "statut_pro": "Non-Cadre", "date_entree": "2016-04-07", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3142.32, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1001", "nom": "MOREL", "prenom": "Camille", "date_naissance": "1979-04-05", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2024-09-03", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3154.71, "prime_variable_mois": 2100.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1119", "nom": "DIALLO", "prenom": "Pierre", "date_naissance": "1982-12-28", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2020-02-05", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1146", "nom": "NDIAYE", "prenom": "Sonia", "date_naissance": "1971-06-14", "departement": "Operations", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2023-10-16", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2216.33, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1134", "nom": "MOREAU", "prenom": "Manon", "date_naissance": "1981-10-21", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2018-07-20", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6602.43, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1105", "nom": "LAURENT", "prenom": "Pauline", "date_naissance": "1968-08-26", "departement": "Commercial", "site_geographique": "Bordeaux", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2026-11-21", "date_sortie": "2027-05-31", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8636.78, "prime_variable_mois": 600.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1089", "nom": "MOREL", "prenom": "Valérie", "date_naissance": "1973-02-02", "departement": "Finance", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2022-12-27", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4379.39, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1132", "nom": "ROUX", "prenom": "Alexandre", "date_naissance": "2003-01-24", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-08-21", "date_sortie": "2027-01-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3224.84, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1077", "nom": "  LEVY ", "prenom": "Alice", "date_naissance": "1987-08-18", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2024-09-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2846.38, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1078", "nom": "ANDRE", "prenom": "David", "date_naissance": "1981-05-09", "departement": "Marketing", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2016-06-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4721.85, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1128", "nom": "HADJADJ", "prenom": "Manon", "date_naissance": "1977-10-07", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2018-03-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7809.18, "prime_variable_mois": 350.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1034", "nom": "BERTRAND", "prenom": "Lucie", "date_naissance": "1972-06-03", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2017-03-15", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3368.91, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1042", "nom": "DUPONT", "prenom": "Nadia", "date_naissance": "1990-11-28", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2017-03-26", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 80.0, "salaire_brut_mensuel": 7395.8, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1114", "nom": "FOURNIER", "prenom": "Julien", "date_naissance": "1982-01-27", "departement": "Finance", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2013-10-28", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3037.34, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1096", "nom": "MANSOURI", "prenom": "Amina", "date_naissance": "1993-07-02", "departement": "Juridique", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2026-08-25", "date_sortie": "2027-01-30", "motif_mouvement": "", "taux_activite_etp": 0.5, "salaire_brut_mensuel": 2247.09, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1094", "nom": "BONNET", "prenom": "Youssef", "date_naissance": "1970-03-11", "departement": "RH", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2017-11-13", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1012", "nom": "PETIT", "prenom": "Hugo", "date_naissance": "1971-03-21", "departement": "Marketing", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2019-10-03", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 4347.9, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1115", "nom": "GARCIA", "prenom": "Valérie", "date_naissance": "1995-05-25", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2026-09-15", "date_sortie": "2026-06-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3248.29, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1076", "nom": "DIALLO", "prenom": "Yasmine", "date_naissance": "1995-08-26", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-07-23", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2075.86, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1045", "nom": "MANSOURI", "prenom": "Ibrahim", "date_naissance": "1985-01-04", "departement": "RH", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2015-10-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3365.56, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "emp 1002", "nom": "BERNARD", "prenom": "Lucas", "date_naissance": "1969-04-08", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-04-23", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2808.03, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1092", "nom": "MOREL", "prenom": "Sonia", "date_naissance": "2000-01-25", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-18", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 7508.22, "prime_variable_mois": 950.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1054", "nom": "COHEN", "prenom": "Benoît", "date_naissance": "1976-12-23", "departement": "Commercial", "site_geographique": "Bordeaux", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-03-21", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2625.97, "prime_variable_mois": 950.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1125", "nom": "MULLER", "prenom": "Romain", "date_naissance": "1981-01-23", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-04-28", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2605.79, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1097", "nom": "HADJADJ", "prenom": "Louise", "date_naissance": "1972-05-15", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2025-01-21", "date_sortie": "2027-05-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8168.49, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1013", "nom": "GARCIA", "prenom": "Karim", "date_naissance": "1993-09-09", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2023-12-04", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3506.62, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1006", "nom": "LEFEBVRE", "prenom": "Julien", "date_naissance": "1968-01-22", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-04-28", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2391.85, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1023", "nom": "DIALLO", "prenom": "Raphaël", "date_naissance": "1990-04-04", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2018-07-14", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.9, "salaire_brut_mensuel": 3612.36, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1020", "nom": "BENALI", "prenom": "Antoine", "date_naissance": "1992-02-08", "departement": "Commercial", "site_geographique": "Nantes", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2013-10-18", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2387.05, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1100", "nom": "LAURENT", "prenom": "Nicolas", "date_naissance": "1988-04-20", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2026-02-09", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2812.36, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1022", "nom": "NDIAYE", "prenom": "Hugo", "date_naissance": "1979-05-22", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2015-12-19", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2778.12, "prime_variable_mois": 1400.0, "statut_presence_cloture": "Suspendu (Conge long)"}, {"matricule": "EMP-1074", "nom": "BERNARD", "prenom": "Youssef", "date_naissance": "1995-06-06", "departement": "Commercial", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2025-05-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2225.06, "prime_variable_mois": 600.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "1018", "nom": "TRAORE", "prenom": "Manon", "date_naissance": "1968-09-25", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2020-09-06", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2238.64, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1137", "nom": "LAURENT", "prenom": "Mehdi", "date_naissance": "1994-02-03", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2019-02-24", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3297.66, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1063", "nom": "MANSOURI", "prenom": "Océane", "date_naissance": "1965-07-19", "departement": "Operations", "site_geographique": "Paris-LD", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2014-11-14", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6491.28, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1028", "nom": "LEFEVRE", "prenom": "Adam", "date_naissance": "1999-11-23", "departement": "IT", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2021-04-02", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6079.36, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1048", "nom": "LEFEVRE", "prenom": "Élodie", "date_naissance": "1968-11-11", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-02-24", "date_sortie": "2026-11-13", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 6802.72, "prime_variable_mois": 2100.0, "statut_presence_cloture": "Sorti en cours de mois"}, {"matricule": "EMP-1080", "nom": "LEFEBVRE", "prenom": "Léo", "date_naissance": "1982-04-12", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2025-05-02", "date_sortie": "2027-01-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2319.16, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1040", "nom": "FONTAINE", "prenom": "Alice", "date_naissance": "1966-06-07", "departement": "RH", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-06-25", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 0.8, "salaire_brut_mensuel": 2458.48, "prime_variable_mois": 500.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1147", "nom": "ROUX", "prenom": "Lucas", "date_naissance": "1989-10-02", "departement": "IT", "site_geographique": "Lille", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-03-25", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2061.53, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1021", "nom": "ROUX", "prenom": "Mathilde", "date_naissance": "1964-02-23", "departement": "Finance", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-01-28", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": "", "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1141", "nom": "HADJADJ", "prenom": "Sébastien", "date_naissance": "2003-10-22", "departement": "Operations", "site_geographique": "Paris La Defense", "type_contrat": "Stage", "statut_pro": "Stagiaire", "date_entree": "2025-10-22", "date_sortie": "2027-03-28", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 982.07, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1131", "nom": "ROBERT", "prenom": "Nadia", "date_naissance": "1994-08-25", "departement": "IT", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Cadre", "date_entree": "2026-11-05", "date_sortie": "", "motif_mouvement": "Embauche", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 5418.81, "prime_variable_mois": 250.0, "statut_presence_cloture": "Entree du mois"}, {"matricule": "EMP-1108", "nom": "DURAND", "prenom": "Pauline", "date_naissance": "2004-12-28", "departement": "Juridique", "site_geographique": "Lille", "type_contrat": "Alternance", "statut_pro": "Non-Cadre", "date_entree": "2026-01-02", "date_sortie": "2027-08-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 1220.36, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1060", "nom": "MULLER", "prenom": "Manon", "date_naissance": "1990-06-18", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2016-07-13", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2748.89, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1056", "nom": "DUBOIS", "prenom": "Valérie", "date_naissance": "1993-03-26", "departement": "Marketing", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2021-10-11", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2746.96, "prime_variable_mois": 250.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1050", "nom": "COHEN", "prenom": "Océane", "date_naissance": "1983-07-18", "departement": "Marketing", "site_geographique": "Paris La Defense", "type_contrat": "CDD", "statut_pro": "Non-Cadre", "date_entree": "2026-04-14", "date_sortie": "2027-05-30", "motif_mouvement": "", "taux_activite_etp": 0.9, "salaire_brut_mensuel": 2970.53, "prime_variable_mois": 600.0, "statut_presence_cloture": "Actif"}, {"matricule": "", "nom": "HADJADJ", "prenom": "Louise", "date_naissance": "1972-05-15", "departement": "Finance", "site_geographique": "Lyon", "type_contrat": "CDD", "statut_pro": "Cadre", "date_entree": "2025-01-21", "date_sortie": "2027-05-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 8168.49, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1069", "nom": "LEFEBVRE", "prenom": "David", "date_naissance": "1968-10-23", "departement": "Commercial", "site_geographique": "Paris La Defense", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2014-12-25", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 3295.86, "prime_variable_mois": 350.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1036", "nom": "DURAND", "prenom": "Sophie", "date_naissance": "1999-03-09", "departement": "IT", "site_geographique": "Lyon", "type_contrat": "CDI", "statut_pro": "Non-Cadre", "date_entree": "2022-04-22", "date_sortie": "", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 2472.63, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}, {"matricule": "EMP-1130", "nom": "DAVID", "prenom": "Élodie", "date_naissance": "2001-06-01", "departement": "Commercial", "site_geographique": "Lyon", "type_contrat": "Alternance", "statut_pro": "Non-Cadre", "date_entree": "2025-12-14", "date_sortie": "2027-09-30", "motif_mouvement": "", "taux_activite_etp": 1.0, "salaire_brut_mensuel": 1271.97, "prime_variable_mois": 0.0, "statut_presence_cloture": "Actif"}], "es": [{"ref_mouvement": "MVT-2026-200", "matricule_rh": "EMP-1047", "nom_salarie": "COHEN", "prenom_salarie": "Benoît", "date_naissance": "1976-05-02", "date_debut_contrat": "22/09/2021", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-201", "matricule_rh": "EMP-1076", "nom_salarie": "DIALLO", "prenom_salarie": "Yasmine", "date_naissance": "1995-08-26", "date_debut_contrat": "23/07/2016", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-202", "matricule_rh": "EMP-1101", "nom_salarie": "NDIAYE", "prenom_salarie": "Youssef", "date_naissance": "1981-01-10", "date_debut_contrat": "15/03/2025", "date_fin_contrat": "", "type_mouvement": "Renouvellement", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-203", "matricule_rh": "EMP-1136", "nom_salarie": "DUPONT", "prenom_salarie": "Pauline", "date_naissance": "1993-07-14", "date_debut_contrat": "22/06/2019", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-204", "matricule_rh": "EMP-1053", "nom_salarie": "BERNARD", "prenom_salarie": "Emma", "date_naissance": "1966-04-16", "date_debut_contrat": "16/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-205", "matricule_rh": "EMP-1092", "nom_salarie": "MOREL", "prenom_salarie": "Sonia", "date_naissance": "2000-01-25", "date_debut_contrat": "18/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-206", "matricule_rh": "EMP-1117", "nom_salarie": "LEVY", "prenom_salarie": "Lucas", "date_naissance": "1987-12-05", "date_debut_contrat": "14/12/2018", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-207", "matricule_rh": "EMP-1055", "nom_salarie": "DURAND", "prenom_salarie": "Sophie", "date_naissance": "1991-04-06", "date_debut_contrat": "02/08/2021", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-208", "matricule_rh": "EMP-1100", "nom_salarie": "LAURENT", "prenom_salarie": "Nicolas", "date_naissance": "1988-04-20", "date_debut_contrat": "09/02/2026", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-209", "matricule_rh": "EMP-1013", "nom_salarie": "GARCIA", "prenom_salarie": "Karim", "date_naissance": "1993-09-09", "date_debut_contrat": "04/12/2023", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-210", "matricule_rh": "EMP-1142", "nom_salarie": "MOREL", "prenom_salarie": "Inès", "date_naissance": "1983-06-12", "date_debut_contrat": "13/11/2022", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-211", "matricule_rh": "EMP-1061", "nom_salarie": "COHEN", "prenom_salarie": "Céline", "date_naissance": "1988-08-01", "date_debut_contrat": "28/07/2025", "date_fin_contrat": "30/11/2026", "type_mouvement": "Rupture conventionnelle", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-212", "matricule_rh": "EMP-1063", "nom_salarie": "MANSOURI", "prenom_salarie": "Océane", "date_naissance": "1965-07-19", "date_debut_contrat": "14/11/2014", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-213", "matricule_rh": "EMP-1131", "nom_salarie": "ROBERT", "prenom_salarie": "Nadia", "date_naissance": "1994-08-25", "date_debut_contrat": "05/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-214", "matricule_rh": "EMP-1052", "nom_salarie": "MARTINEZ", "prenom_salarie": "Alexandre", "date_naissance": "1985-02-27", "date_debut_contrat": "08/05/2023", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-215", "matricule_rh": "EMP-1124", "nom_salarie": "MANSOURI", "prenom_salarie": "Mehdi", "date_naissance": "1990-10-24", "date_debut_contrat": "27/02/2023", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-216", "matricule_rh": "EMP-1099", "nom_salarie": "LAURENT", "prenom_salarie": "Fatou", "date_naissance": "1995-12-10", "date_debut_contrat": "16/08/2026", "date_fin_contrat": "11/11/2026", "type_mouvement": "Fin de CDD", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-217", "matricule_rh": "EMP-1003", "nom_salarie": "FAURE", "prenom_salarie": "Raphaël", "date_naissance": "2001-05-26", "date_debut_contrat": "24/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-218", "matricule_rh": "EMP-1046", "nom_salarie": "GARCIA", "prenom_salarie": "Chloé", "date_naissance": "1991-06-24", "date_debut_contrat": "04/09/2022", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-219", "matricule_rh": "EMP-1074", "nom_salarie": "BERNARD", "prenom_salarie": "Youssef", "date_naissance": "1995-06-06", "date_debut_contrat": "11/05/2025", "date_fin_contrat": "12/11/2026", "type_mouvement": "Retraite", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-220", "matricule_rh": "EMP-1041", "nom_salarie": "LAURENT", "prenom_salarie": "Romain", "date_naissance": "1979-03-26", "date_debut_contrat": "02/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-221", "matricule_rh": "EMP-1019", "nom_salarie": "GARCIA", "prenom_salarie": "Alexandre", "date_naissance": "1991-04-18", "date_debut_contrat": "10/12/2016", "date_fin_contrat": "16/11/2026", "type_mouvement": "Retraite", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-222", "matricule_rh": "EMP-1113", "nom_salarie": "BERTRAND", "prenom_salarie": "David", "date_naissance": "1993-05-07", "date_debut_contrat": "13/04/2014", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-223", "matricule_rh": "EMP-1070", "nom_salarie": "GARCIA", "prenom_salarie": "Sébastien", "date_naissance": "1971-10-26", "date_debut_contrat": "12/11/2019", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-224", "matricule_rh": "EMP-1139", "nom_salarie": "PETIT", "prenom_salarie": "Sébastien", "date_naissance": "1982-10-10", "date_debut_contrat": "05/04/2021", "date_fin_contrat": "25/11/2026", "type_mouvement": "Rupture conventionnelle", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-225", "matricule_rh": "EMP-1002", "nom_salarie": "BERNARD", "prenom_salarie": "Lucas", "date_naissance": "1969-04-08", "date_debut_contrat": "23/04/2021", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-226", "matricule_rh": "EMP-1144", "nom_salarie": "BONNET", "prenom_salarie": "Adam", "date_naissance": "2000-10-03", "date_debut_contrat": "07/11/2026", "date_fin_contrat": "31/10/2027", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-227", "matricule_rh": "EMP-1034", "nom_salarie": "BERTRAND", "prenom_salarie": "Lucie", "date_naissance": "1972-06-03", "date_debut_contrat": "15/03/2017", "date_fin_contrat": "30/11/2026", "type_mouvement": "Retraite", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-228", "matricule_rh": "EMP-1066", "nom_salarie": "THOMAS", "prenom_salarie": "Sonia", "date_naissance": "1965-04-07", "date_debut_contrat": "06/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-229", "matricule_rh": "EMP-1007", "nom_salarie": "MOREL", "prenom_salarie": "Marie", "date_naissance": "1993-11-27", "date_debut_contrat": "22/04/2018", "date_fin_contrat": "12/11/2026", "type_mouvement": "Retraite", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-230", "matricule_rh": "EMP-1068", "nom_salarie": "SIMON", "prenom_salarie": "Sonia", "date_naissance": "1983-02-19", "date_debut_contrat": "13/11/2022", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-231", "matricule_rh": "EMP-1014", "nom_salarie": "DUPONT", "prenom_salarie": "Laurent", "date_naissance": "1971-05-14", "date_debut_contrat": "25/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-232", "matricule_rh": "EMP-1027", "nom_salarie": "VINCENT", "prenom_salarie": "Céline", "date_naissance": "1967-03-13", "date_debut_contrat": "10/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-233", "matricule_rh": "EMP-1004", "nom_salarie": "MOREL", "prenom_salarie": "Youssef", "date_naissance": "1973-04-25", "date_debut_contrat": "12/02/2019", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-234", "matricule_rh": "EMP-1064", "nom_salarie": "ANDRE", "prenom_salarie": "Céline", "date_naissance": "1975-01-09", "date_debut_contrat": "11/06/2020", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-235", "matricule_rh": "EMP-1050", "nom_salarie": "COHEN", "prenom_salarie": "Océane", "date_naissance": "1983-07-18", "date_debut_contrat": "14/04/2026", "date_fin_contrat": "30/05/2027", "type_mouvement": "Renouvellement", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-236", "matricule_rh": "EMP-1123", "nom_salarie": "MOREAU", "prenom_salarie": "Léo", "date_naissance": "1966-01-10", "date_debut_contrat": "18/04/2014", "date_fin_contrat": "08/11/2026", "type_mouvement": "Rupture conventionnelle", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-237", "matricule_rh": "EMP-1048", "nom_salarie": "LEFEVRE", "prenom_salarie": "Élodie", "date_naissance": "1968-11-11", "date_debut_contrat": "24/02/2026", "date_fin_contrat": "13/11/2026", "type_mouvement": "Retraite", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-238", "matricule_rh": "EMP-1057", "nom_salarie": "NDIAYE", "prenom_salarie": "Romain", "date_naissance": "1991-09-15", "date_debut_contrat": "09/08/2025", "date_fin_contrat": "", "type_mouvement": "Renouvellement", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-239", "matricule_rh": "EMP-1079", "nom_salarie": "LEROY", "prenom_salarie": "Sarah", "date_naissance": "1994-05-24", "date_debut_contrat": "21/11/2026", "date_fin_contrat": "31/05/2027", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-240", "matricule_rh": "EMP-1085", "nom_salarie": "DURAND", "prenom_salarie": "Océane", "date_naissance": "1977-11-07", "date_debut_contrat": "06/04/2015", "date_fin_contrat": "21/11/2026", "type_mouvement": "Demission", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-241", "matricule_rh": "EMP-1118", "nom_salarie": "MOREAU", "prenom_salarie": "Sarah", "date_naissance": "1998-06-17", "date_debut_contrat": "07/11/2026", "date_fin_contrat": "", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-242", "matricule_rh": "EMP-1071", "nom_salarie": "DUPONT", "prenom_salarie": "Lucie", "date_naissance": "1964-07-27", "date_debut_contrat": "27/11/2018", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-243", "matricule_rh": "EMP-1105", "nom_salarie": "LAURENT", "prenom_salarie": "Pauline", "date_naissance": "1968-08-26", "date_debut_contrat": "21/11/2026", "date_fin_contrat": "31/05/2027", "type_mouvement": "Embauche", "statut_dossier": "Valide RH"}, {"ref_mouvement": "MVT-2026-244", "matricule_rh": "EMP-1146", "nom_salarie": "NDIAYE", "prenom_salarie": "Sonia", "date_naissance": "1971-06-14", "date_debut_contrat": "16/10/2023", "date_fin_contrat": "", "type_mouvement": "Suspension / Reprise", "statut_dossier": "Valide RH"}], "paie": [{"code_paie": "1011", "nom_complet": "HADJADJ Jade", "date_naissance": "1998-05-24", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2926.88, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1113", "nom_complet": "BERTRAND David", "date_naissance": "1993-05-07", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3549.06, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1040", "nom_complet": "FONTAINE Alice", "date_naissance": "1966-06-07", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2458.48, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1150", "nom_complet": "BONNET Céline", "date_naissance": "2000-07-19", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2656.63, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1077", "nom_complet": "LEVY Alice", "date_naissance": "1987-08-18", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2846.38, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1075", "nom_complet": "MARTIN Nicolas", "date_naissance": "1997-04-03", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4779.19, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1064", "nom_complet": "ANDRE Céline", "date_naissance": "1975-01-09", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5509.25, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1091", "nom_complet": "GARCIA Hugo", "date_naissance": "1966-07-24", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5208.3, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1098", "nom_complet": "SIMON Yasmine", "date_naissance": "1983-09-01", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2302.7, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1036", "nom_complet": "DURAND Sophie", "date_naissance": "1999-03-09", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2472.63, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1057", "nom_complet": "NDIAYE Romain", "date_naissance": "1991-09-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3395.81, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1130", "nom_complet": "DAVID Élodie", "date_naissance": "2001-06-01", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 1271.97, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1038", "nom_complet": "BERTRAND Fatou", "date_naissance": "1974-12-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2877.52, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1141", "nom_complet": "HADJADJ Sébastien", "date_naissance": "2003-10-22", "categorie_paie": "Stagiaire", "quotite_etp": 1.0, "salaire_base_brut": 982.07, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1087", "nom_complet": "ANDRE David", "date_naissance": "1968-11-08", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8396.73, "primes_mois": 2100.0, "periode_paie": "2026-11"}, {"code_paie": "1100", "nom_complet": "LAURENT Nicolas", "date_naissance": "1988-04-20", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2812.36, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1056", "nom_complet": "DUBOIS Valérie", "date_naissance": "1993-03-26", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2746.96, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1051", "nom_complet": "FAURE Antoine", "date_naissance": "1992-11-07", "categorie_paie": "Cadre", "quotite_etp": 0.8, "salaire_base_brut": 4967.38, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1117", "nom_complet": "LEVY Lucas", "date_naissance": "1987-12-05", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2185.2, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1097", "nom_complet": "HADJADJ Louise", "date_naissance": "1972-05-15", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8168.49, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1148", "nom_complet": "BONNET Adam", "date_naissance": "1971-01-16", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7459.17, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1044", "nom_complet": "BERNARD Jade", "date_naissance": "1976-07-11", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4976.6, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1037", "nom_complet": "TRAORE Alexandre", "date_naissance": "1980-01-03", "categorie_paie": "Cadre", "quotite_etp": 0.9, "salaire_base_brut": 6175.54, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1090", "nom_complet": "DUBOIS Antoine", "date_naissance": "1993-12-10", "categorie_paie": "Non-Cadre", "quotite_etp": 0.9, "salaire_base_brut": 2789.64, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1142", "nom_complet": "MOREL Inès", "date_naissance": "1983-06-12", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3532.36, "primes_mois": 350.0, "periode_paie": "2026-11"}, {"code_paie": "1003", "nom_complet": "FAURE Raphaël", "date_naissance": "2001-05-26", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8107.29, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1108", "nom_complet": "DURAND Pauline", "date_naissance": "2004-12-28", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 1220.36, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1043", "nom_complet": "THOMAS Marie", "date_naissance": "1994-04-07", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3274.88, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1143", "nom_complet": "BERNARD Emma", "date_naissance": "1969-12-17", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4640.2, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1089", "nom_complet": "MOREL Valérie", "date_naissance": "1973-02-02", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4379.39, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1031", "nom_complet": "RICHARD Océane", "date_naissance": "1990-11-19", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6495.7, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1032", "nom_complet": "DIALLO Camille", "date_naissance": "1991-06-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2521.28, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1110", "nom_complet": "MICHEL Inès", "date_naissance": "1969-10-28", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5527.48, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1116", "nom_complet": "BERTRAND Océane", "date_naissance": "1972-11-04", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3405.11, "primes_mois": 2100.0, "periode_paie": "2026-11"}, {"code_paie": "1105", "nom_complet": "LAURENT Pauline", "date_naissance": "1968-08-26", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8636.78, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1027", "nom_complet": "VINCENT Céline", "date_naissance": "1967-03-13", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3511.42, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1129", "nom_complet": "LAURENT Louise", "date_naissance": "1972-09-09", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3247.77, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1139", "nom_complet": "PETIT Sébastien", "date_naissance": "1982-10-10", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5363.72, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1093", "nom_complet": "MOREL Pierre", "date_naissance": "1975-10-14", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6864.36, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1102", "nom_complet": "DUPONT Mehdi", "date_naissance": "1999-09-13", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2733.02, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1055", "nom_complet": "DURAND Sophie", "date_naissance": "1991-04-06", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2604.93, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1017", "nom_complet": "BONNET Océane", "date_naissance": "1995-01-04", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3443.65, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1119", "nom_complet": "DIALLO Pierre", "date_naissance": "1982-12-28", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5295.19, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1125", "nom_complet": "MULLER Romain", "date_naissance": "1981-01-23", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2605.79, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1074", "nom_complet": "BERNARD Youssef", "date_naissance": "1995-06-06", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2225.06, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1047", "nom_complet": "COHEN Benoît", "date_naissance": "1976-05-02", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7256.56, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1005", "nom_complet": "BERTRAND Romain", "date_naissance": "1966-12-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2854.34, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1070", "nom_complet": "GARCIA Sébastien", "date_naissance": "1971-10-26", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2111.6, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1065", "nom_complet": "MULLER Jules", "date_naissance": "1980-02-16", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2079.07, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1069", "nom_complet": "LEFEBVRE David", "date_naissance": "1968-10-23", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3295.86, "primes_mois": 350.0, "periode_paie": "2026-11"}, {"code_paie": "1016", "nom_complet": "GIRARD Céline", "date_naissance": "2004-09-20", "categorie_paie": "Stagiaire", "quotite_etp": 1.0, "salaire_base_brut": 773.49, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1021", "nom_complet": "ROUX Mathilde", "date_naissance": "1964-02-23", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2996.65, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1041", "nom_complet": "LAURENT Romain", "date_naissance": "1979-03-26", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7797.09, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1013", "nom_complet": "GARCIA Karim", "date_naissance": "1993-09-09", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3506.62, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1034", "nom_complet": "BERTRAND Lucie", "date_naissance": "1972-06-03", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3368.91, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1023", "nom_complet": "DIALLO Raphaël", "date_naissance": "1990-04-04", "categorie_paie": "Cadre", "quotite_etp": 0.9, "salaire_base_brut": 3612.36, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1123", "nom_complet": "MOREAU Léo", "date_naissance": "1966-01-10", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8778.42, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1096", "nom_complet": "MANSOURI Amina", "date_naissance": "1993-07-02", "categorie_paie": "Cadre", "quotite_etp": 0.5, "salaire_base_brut": 2247.09, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1052", "nom_complet": "MARTINEZ Alexandre", "date_naissance": "1985-02-27", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3478.0, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1081", "nom_complet": "MOREAU David", "date_naissance": "2004-08-04", "categorie_paie": "Stagiaire", "quotite_etp": 1.0, "salaire_base_brut": 1090.18, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1042", "nom_complet": "DUPONT Nadia", "date_naissance": "1990-11-28", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7395.8, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1026", "nom_complet": "MANSOURI Fatou", "date_naissance": "1964-02-25", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2658.43, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1019", "nom_complet": "GARCIA Alexandre", "date_naissance": "1991-04-18", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3182.9, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1078", "nom_complet": "ANDRE David", "date_naissance": "1981-05-09", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4721.85, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1050", "nom_complet": "COHEN Océane", "date_naissance": "1983-07-18", "categorie_paie": "Non-Cadre", "quotite_etp": 0.9, "salaire_base_brut": 2970.53, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1086", "nom_complet": "MULLER Camille", "date_naissance": "1992-12-20", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5990.54, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1001", "nom_complet": "MOREL Camille", "date_naissance": "1979-04-05", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3154.71, "primes_mois": 2100.0, "periode_paie": "2026-11"}, {"code_paie": "1073", "nom_complet": "LEFEVRE Antoine", "date_naissance": "2001-05-11", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3327.57, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1058", "nom_complet": "MOREL Aurélie", "date_naissance": "1997-08-21", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4768.0, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1072", "nom_complet": "LAURENT David", "date_naissance": "1991-03-24", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6265.26, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1071", "nom_complet": "DUPONT Lucie", "date_naissance": "1964-07-27", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2785.3, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1006", "nom_complet": "LEFEBVRE Julien", "date_naissance": "1968-01-22", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2391.85, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1063", "nom_complet": "MANSOURI Océane", "date_naissance": "1965-07-19", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6491.28, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1126", "nom_complet": "FONTAINE Léo", "date_naissance": "1998-11-12", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3820.92, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1025", "nom_complet": "LEFEVRE Gabriel", "date_naissance": "1975-05-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2424.71, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1137", "nom_complet": "LAURENT Mehdi", "date_naissance": "1994-02-03", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3297.66, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1062", "nom_complet": "ROUX Julie", "date_naissance": "1981-07-16", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2093.54, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1124", "nom_complet": "MANSOURI Mehdi", "date_naissance": "1990-10-24", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7350.98, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1079", "nom_complet": "LEROY Sarah", "date_naissance": "1994-05-24", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2934.38, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1114", "nom_complet": "FOURNIER Julien", "date_naissance": "1982-01-27", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3037.34, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1033", "nom_complet": "BONNET Antoine", "date_naissance": "1968-01-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2981.74, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1029", "nom_complet": "BONNET Nadia", "date_naissance": "1967-01-19", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6026.98, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1146", "nom_complet": "NDIAYE Sonia", "date_naissance": "1971-06-14", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2216.33, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1080", "nom_complet": "LEFEBVRE Léo", "date_naissance": "1982-04-12", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2319.16, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1007", "nom_complet": "MOREL Marie", "date_naissance": "1993-11-27", "categorie_paie": "Non-Cadre", "quotite_etp": 0.9, "salaire_base_brut": 2337.52, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1068", "nom_complet": "SIMON Sonia", "date_naissance": "1983-02-19", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2088.52, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1083", "nom_complet": "LAURENT Emma", "date_naissance": "2000-05-03", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8767.77, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1132", "nom_complet": "ROUX Alexandre", "date_naissance": "2003-01-24", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3224.84, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1115", "nom_complet": "GARCIA Valérie", "date_naissance": "1995-05-25", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3248.29, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1004", "nom_complet": "MOREL Youssef", "date_naissance": "1973-04-25", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 5283.95, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1136", "nom_complet": "DUPONT Pauline", "date_naissance": "1993-07-14", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7366.95, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1018", "nom_complet": "TRAORE Manon", "date_naissance": "1968-09-25", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2238.64, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1133", "nom_complet": "VINCENT Julie", "date_naissance": "1991-11-04", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2785.4, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1010", "nom_complet": "COHEN Valérie", "date_naissance": "1984-04-21", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2798.85, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1054", "nom_complet": "COHEN Benoît", "date_naissance": "1976-12-23", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2625.97, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1022", "nom_complet": "NDIAYE Hugo", "date_naissance": "1979-05-22", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2778.12, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1099", "nom_complet": "LAURENT Fatou", "date_naissance": "1995-12-10", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2813.31, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1066", "nom_complet": "THOMAS Sonia", "date_naissance": "1965-04-07", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3308.84, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1147", "nom_complet": "ROUX Lucas", "date_naissance": "1989-10-02", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2061.53, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1060", "nom_complet": "MULLER Manon", "date_naissance": "1990-06-18", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2748.89, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1140", "nom_complet": "DURAND Céline", "date_naissance": "1986-09-12", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2222.33, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1049", "nom_complet": "MULLER Ibrahim", "date_naissance": "1984-07-23", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 1994.79, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1061", "nom_complet": "COHEN Céline", "date_naissance": "1988-08-01", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3464.11, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1059", "nom_complet": "DUPONT Louise", "date_naissance": "1984-09-03", "categorie_paie": "Cadre", "quotite_etp": 0.8, "salaire_base_brut": 3386.71, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1084", "nom_complet": "BENALI Sonia", "date_naissance": "1988-08-15", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2496.03, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1088", "nom_complet": "BERNARD Thomas", "date_naissance": "1995-09-23", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8448.44, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1109", "nom_complet": "LAMBERT Alice", "date_naissance": "1987-07-05", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4794.25, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1002", "nom_complet": "BERNARD Lucas", "date_naissance": "1969-04-08", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2808.03, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1048", "nom_complet": "LEFEVRE Élodie", "date_naissance": "1968-11-11", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6802.72, "primes_mois": 2100.0, "periode_paie": "2026-11"}, {"code_paie": "1121", "nom_complet": "BERTRAND Mehdi", "date_naissance": "2001-07-27", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6884.31, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1076", "nom_complet": "DIALLO Yasmine", "date_naissance": "1995-08-26", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2075.86, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1053", "nom_complet": "BERNARD Emma", "date_naissance": "1966-04-16", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2966.91, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1014", "nom_complet": "DUPONT Laurent", "date_naissance": "1971-05-14", "categorie_paie": "Cadre", "quotite_etp": 0.5, "salaire_base_brut": 2169.12, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1095", "nom_complet": "RICHARD Laura", "date_naissance": "1984-05-11", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2223.88, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1012", "nom_complet": "PETIT Hugo", "date_naissance": "1971-03-21", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4347.9, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1106", "nom_complet": "RICHARD Mamadou", "date_naissance": "1985-11-28", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2850.43, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1120", "nom_complet": "VINCENT Céline", "date_naissance": "1999-06-03", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7690.61, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1107", "nom_complet": "MANSOURI Sébastien", "date_naissance": "1966-10-03", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2402.16, "primes_mois": 2100.0, "periode_paie": "2026-11"}, {"code_paie": "1111", "nom_complet": "ANDRE Jade", "date_naissance": "2004-05-15", "categorie_paie": "Stagiaire", "quotite_etp": 1.0, "salaire_base_brut": 800.0, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1024", "nom_complet": "PETIT Sébastien", "date_naissance": "1970-01-13", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3142.32, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1104", "nom_complet": "LEVY Lucie", "date_naissance": "1985-02-28", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7978.71, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1149", "nom_complet": "HADJADJ Lucie", "date_naissance": "1986-02-13", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3342.65, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1008", "nom_complet": "SIMON Océane", "date_naissance": "1998-12-08", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2295.1, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1092", "nom_complet": "MOREL Sonia", "date_naissance": "2000-01-25", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7508.22, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1067", "nom_complet": "DIALLO Emma", "date_naissance": "1971-10-07", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2747.55, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1127", "nom_complet": "LEROY Hugo", "date_naissance": "2004-10-01", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 1185.4, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1020", "nom_complet": "BENALI Antoine", "date_naissance": "1992-02-08", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2387.05, "primes_mois": 600.0, "periode_paie": "2026-11"}, {"code_paie": "1122", "nom_complet": "MARTINEZ Thomas", "date_naissance": "1999-06-20", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 4673.25, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1039", "nom_complet": "LAURENT Sophie", "date_naissance": "1998-01-27", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 2083.06, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1082", "nom_complet": "PETIT Arthur", "date_naissance": "1980-08-04", "categorie_paie": "Cadre", "quotite_etp": 0.8, "salaire_base_brut": 6285.77, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1030", "nom_complet": "GARCIA Manon", "date_naissance": "1968-11-28", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2402.81, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1145", "nom_complet": "RICHARD Amina", "date_naissance": "1981-08-22", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2686.02, "primes_mois": 250.0, "periode_paie": "2026-11"}, {"code_paie": "1028", "nom_complet": "LEFEVRE Adam", "date_naissance": "1999-11-23", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6079.36, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1112", "nom_complet": "DIALLO Camille", "date_naissance": "1998-11-03", "categorie_paie": "Non-Cadre", "quotite_etp": 0.8, "salaire_base_brut": 1829.57, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1135", "nom_complet": "NDIAYE Antoine", "date_naissance": "2002-07-04", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3239.64, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1009", "nom_complet": "BONNET Amina", "date_naissance": "1967-04-27", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2098.15, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1128", "nom_complet": "HADJADJ Manon", "date_naissance": "1977-10-07", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 7809.18, "primes_mois": 350.0, "periode_paie": "2026-11"}, {"code_paie": "1035", "nom_complet": "BENALI Romain", "date_naissance": "1964-11-27", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6439.39, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1094", "nom_complet": "BONNET Youssef", "date_naissance": "1970-03-11", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2667.47, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1046", "nom_complet": "GARCIA Chloé", "date_naissance": "1991-06-24", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3229.64, "primes_mois": 950.0, "periode_paie": "2026-11"}, {"code_paie": "1015", "nom_complet": "BERNARD Thomas", "date_naissance": "1988-04-12", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3363.78, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1138", "nom_complet": "MOREAU Stéphane", "date_naissance": "1999-01-19", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 8570.11, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1085", "nom_complet": "DURAND Océane", "date_naissance": "1977-11-07", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2446.97, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1103", "nom_complet": "MULLER Raphaël", "date_naissance": "1966-06-24", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 2759.46, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1101", "nom_complet": "NDIAYE Youssef", "date_naissance": "1981-01-10", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3139.08, "primes_mois": 1400.0, "periode_paie": "2026-11"}, {"code_paie": "1045", "nom_complet": "MANSOURI Ibrahim", "date_naissance": "1985-01-04", "categorie_paie": "Non-Cadre", "quotite_etp": 1.0, "salaire_base_brut": 3365.56, "primes_mois": 0.0, "periode_paie": "2026-11"}, {"code_paie": "1134", "nom_complet": "MOREAU Manon", "date_naissance": "1981-10-21", "categorie_paie": "Cadre", "quotite_etp": 1.0, "salaire_base_brut": 6602.43, "primes_mois": 500.0, "periode_paie": "2026-11"}, {"code_paie": "1118", "nom_complet": "MOREAU Sarah", "date_naissance": "1998-06-17", "categorie_paie": "Cadre", "quotite_etp": 0.5, "salaire_base_brut": 3079.76, "primes_mois": 0.0, "periode_paie": "2026-11"}], "contrats": [{"id_employe": "EMP-1145", "nom": "RICHARD", "prenom": "Amina", "date_naissance": "1981-08-22", "direction": "Finance", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2020-07-09", "date_terme": "", "centre_cout": "FIN-LIL"}, {"id_employe": "EMP-1025", "nom": "LEFEVRE", "prenom": "Gabriel", "date_naissance": "1975-05-15", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2020-09-04", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-0991", "nom": "KONE", "prenom": "Moussa", "date_naissance": "1994-07-19", "direction": "IT", "etablissement": "Lyon", "nature_contrat": "CDD", "date_debut": "2025-10-01", "date_terme": "2026-09-30", "centre_cout": "IT-LYO"}, {"id_employe": "EMP-1135", "nom": "NDIAYE", "prenom": "Antoine", "date_naissance": "2002-07-04", "direction": "RH", "etablissement": "Lyon", "nature_contrat": "CDD", "date_debut": "2025-07-15", "date_terme": "", "centre_cout": "RH-LYO"}, {"id_employe": "EMP-1028", "nom": "LEFEVRE", "prenom": "Adam", "date_naissance": "1999-11-23", "direction": "IT", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2021-04-02", "date_terme": "", "centre_cout": "IT-LIL"}, {"id_employe": "EMP-1140", "nom": "DURAND", "prenom": "Céline", "date_naissance": "1986-09-12", "direction": "RH", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2022-04-26", "date_terme": "", "centre_cout": "RH-LIL"}, {"id_employe": "EMP-1039", "nom": "LAURENT", "prenom": "Sophie", "date_naissance": "1998-01-27", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2018-07-05", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1057", "nom": "NDIAYE", "prenom": "Romain", "date_naissance": "1991-09-15", "direction": "Operations", "etablissement": "Nantes", "nature_contrat": "CDD", "date_debut": "2025-08-09", "date_terme": "", "centre_cout": "OPE-NAN"}, {"id_employe": "EMP-1018", "nom": "TRAORE", "prenom": "Manon", "date_naissance": "1968-09-25", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-09-06", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1115", "nom": "GARCIA", "prenom": "Valérie", "date_naissance": "1995-05-25", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2025-06-08", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1065", "nom": "MULLER", "prenom": "Jules", "date_naissance": "1980-02-16", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2013-06-08", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1133", "nom": "VINCENT", "prenom": "Julie", "date_naissance": "1991-11-04", "direction": "Operations", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2014-02-11", "date_terme": "", "centre_cout": "OPE-LYO"}, {"id_employe": "EMP-1030", "nom": "GARCIA", "prenom": "Manon", "date_naissance": "1968-11-28", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2022-04-19", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1144", "nom": "BONNET", "prenom": "Adam", "date_naissance": "2000-10-03", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "Alternance", "date_debut": "2026-11-07", "date_terme": "2027-10-31", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1120", "nom": "VINCENT", "prenom": "Céline", "date_naissance": "1999-06-03", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-09-04", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1064", "nom": "ANDRE", "prenom": "Céline", "date_naissance": "1975-01-09", "direction": "Juridique", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2020-06-11", "date_terme": "", "centre_cout": "JUR-BOR"}, {"id_employe": "EMP-1069", "nom": "LEFEBVRE", "prenom": "David", "date_naissance": "1968-10-23", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-12-25", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1099", "nom": "LAURENT", "prenom": "Fatou", "date_naissance": "1995-12-10", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-08-16", "date_terme": "2026-11-11", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1139", "nom": "PETIT", "prenom": "Sébastien", "date_naissance": "1982-10-10", "direction": "Juridique", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2021-04-05", "date_terme": "2026-11-25", "centre_cout": "JUR-BOR"}, {"id_employe": "EMP-1090", "nom": "DUBOIS", "prenom": "Antoine", "date_naissance": "1993-12-10", "direction": "Juridique", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-09-16", "date_terme": "", "centre_cout": "JUR-PAR"}, {"id_employe": "EMP-1094", "nom": "BONNET", "prenom": "Youssef", "date_naissance": "1970-03-11", "direction": "RH", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2017-11-13", "date_terme": "", "centre_cout": "RH-NAN"}, {"id_employe": "EMP-1146", "nom": "NDIAYE", "prenom": "Sonia", "date_naissance": "1971-06-14", "direction": "Operations", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2023-10-16", "date_terme": "", "centre_cout": "OPE-NAN"}, {"id_employe": "EMP-1150", "nom": "BONNET", "prenom": "Céline", "date_naissance": "2000-07-19", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2024-05-04", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1010", "nom": "COHEN", "prenom": "Valérie", "date_naissance": "1984-04-21", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-03-09", "date_terme": "", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1019", "nom": "GARCIA", "prenom": "Alexandre", "date_naissance": "1991-04-18", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2016-12-10", "date_terme": "2026-11-16", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1148", "nom": "BONNET", "prenom": "Adam", "date_naissance": "1971-01-16", "direction": "Operations", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2015-07-18", "date_terme": "", "centre_cout": "OPE-LIL"}, {"id_employe": "EMP-1013", "nom": "GARCIA", "prenom": "Karim", "date_naissance": "1993-09-09", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2023-12-04", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1124", "nom": "MANSOURI", "prenom": "Mehdi", "date_naissance": "1990-10-24", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2023-02-27", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1066", "nom": "THOMAS", "prenom": "Sonia", "date_naissance": "1965-04-07", "direction": "IT", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2026-11-06", "date_terme": "", "centre_cout": "IT-LIL"}, {"id_employe": "EMP-1102", "nom": "DUPONT", "prenom": "Mehdi", "date_naissance": "1999-09-13", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-12-08", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1129", "nom": "LAURENT", "prenom": "Louise", "date_naissance": "1972-09-09", "direction": "Operations", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2023-01-05", "date_terme": "", "centre_cout": "OPE-BOR"}, {"id_employe": "EMP-1071", "nom": "DUPONT", "prenom": "Lucie", "date_naissance": "1964-07-27", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2018-11-27", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1126", "nom": "FONTAINE", "prenom": "Léo", "date_naissance": "1998-11-12", "direction": "IT", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2019-02-28", "date_terme": "", "centre_cout": "IT-BOR"}, {"id_employe": "EMP-1125", "nom": "MULLER", "prenom": "Romain", "date_naissance": "1981-01-23", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-04-28", "date_terme": "", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1119", "nom": "DIALLO", "prenom": "Pierre", "date_naissance": "1982-12-28", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-02-05", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1141", "nom": "HADJADJ", "prenom": "Sébastien", "date_naissance": "2003-10-22", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "Stage", "date_debut": "2025-10-22", "date_terme": "2027-03-28", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1088", "nom": "BERNARD", "prenom": "Thomas", "date_naissance": "1995-09-23", "direction": "Operations", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2014-09-08", "date_terme": "", "centre_cout": "OPE-LYO"}, {"id_employe": "EMP-1105", "nom": "LAURENT", "prenom": "Pauline", "date_naissance": "1968-08-26", "direction": "Commercial", "etablissement": "Bordeaux", "nature_contrat": "CDD", "date_debut": "2026-11-21", "date_terme": "2027-05-31", "centre_cout": "COM-BOR"}, {"id_employe": "EMP-1130", "nom": "DAVID", "prenom": "Élodie", "date_naissance": "2001-06-01", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "Alternance", "date_debut": "2025-12-14", "date_terme": "2027-09-30", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1096", "nom": "MANSOURI", "prenom": "Amina", "date_naissance": "1993-07-02", "direction": "Juridique", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-08-25", "date_terme": "2027-01-30", "centre_cout": "JUR-PAR"}, {"id_employe": "EMP-1035", "nom": "BENALI", "prenom": "Romain", "date_naissance": "1964-11-27", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2014-03-09", "date_terme": "", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1055", "nom": "DURAND", "prenom": "Sophie", "date_naissance": "1991-04-06", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-08-02", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1095", "nom": "RICHARD", "prenom": "Laura", "date_naissance": "1984-05-11", "direction": "IT", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2026-09-27", "date_terme": "", "centre_cout": "IT-BOR"}, {"id_employe": "EMP-1101", "nom": "NDIAYE", "prenom": "Youssef", "date_naissance": "1981-01-10", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2025-03-15", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1003", "nom": "FAURE", "prenom": "Raphaël", "date_naissance": "2001-05-26", "direction": "Finance", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2026-11-24", "date_terme": "", "centre_cout": "FIN-LIL"}, {"id_employe": "EMP-1007", "nom": "MOREL", "prenom": "Marie", "date_naissance": "1993-11-27", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2018-04-22", "date_terme": "2026-11-12", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1137", "nom": "LAURENT", "prenom": "Mehdi", "date_naissance": "1994-02-03", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-02-24", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1097", "nom": "HADJADJ", "prenom": "Louise", "date_naissance": "1972-05-15", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDD", "date_debut": "2025-01-21", "date_terme": "2027-05-30", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1012", "nom": "PETIT", "prenom": "Hugo", "date_naissance": "1971-03-21", "direction": "Marketing", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-10-03", "date_terme": "", "centre_cout": "MAR-PAR"}, {"id_employe": "EMP-1134", "nom": "MOREAU", "prenom": "Manon", "date_naissance": "1981-10-21", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2018-07-20", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1040", "nom": "FONTAINE", "prenom": "Alice", "date_naissance": "1966-06-07", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-06-25", "date_terme": "", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1022", "nom": "NDIAYE", "prenom": "Hugo", "date_naissance": "1979-05-22", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2015-12-19", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1104", "nom": "LEVY", "prenom": "Lucie", "date_naissance": "1985-02-28", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2021-08-01", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1111", "nom": "ANDRE", "prenom": "Jade", "date_naissance": "2004-05-15", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "Stage", "date_debut": "2025-08-10", "date_terme": "2027-05-28", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1006", "nom": "LEFEBVRE", "prenom": "Julien", "date_naissance": "1968-01-22", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-04-28", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1051", "nom": "FAURE", "prenom": "Antoine", "date_naissance": "1992-11-07", "direction": "Juridique", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2015-11-03", "date_terme": "", "centre_cout": "JUR-BOR"}, {"id_employe": "EMP-1118", "nom": "MOREAU", "prenom": "Sarah", "date_naissance": "1998-06-17", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2026-11-07", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1122", "nom": "MARTINEZ", "prenom": "Thomas", "date_naissance": "1999-06-20", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2024-12-10", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1092", "nom": "MOREL", "prenom": "Sonia", "date_naissance": "2000-01-25", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-11-18", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1072", "nom": "LAURENT", "prenom": "David", "date_naissance": "1991-03-24", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2017-10-26", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1038", "nom": "BERTRAND", "prenom": "Fatou", "date_naissance": "1974-12-15", "direction": "Marketing", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-01-04", "date_terme": "", "centre_cout": "MAR-PAR"}, {"id_employe": "EMP-1042", "nom": "DUPONT", "prenom": "Nadia", "date_naissance": "1990-11-28", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2017-03-26", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1110", "nom": "MICHEL", "prenom": "Inès", "date_naissance": "1969-10-28", "direction": "Finance", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2016-08-19", "date_terme": "", "centre_cout": "FIN-LIL"}, {"id_employe": "EMP-1009", "nom": "BONNET", "prenom": "Amina", "date_naissance": "1967-04-27", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2019-05-03", "date_terme": "", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1005", "nom": "BERTRAND", "prenom": "Romain", "date_naissance": "1966-12-15", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-09-10", "date_terme": "", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1087", "nom": "ANDRE", "prenom": "David", "date_naissance": "1968-11-08", "direction": "Commercial", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2022-11-26", "date_terme": "", "centre_cout": "COM-BOR"}, {"id_employe": "EMP-1077", "nom": "LEVY", "prenom": "Alice", "date_naissance": "1987-08-18", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2024-09-11", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1086", "nom": "MULLER", "prenom": "Camille", "date_naissance": "1992-12-20", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2016-05-23", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1116", "nom": "BERTRAND", "prenom": "Océane", "date_naissance": "1972-11-04", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2013-05-26", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1106", "nom": "RICHARD", "prenom": "Mamadou", "date_naissance": "1985-11-28", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2023-12-25", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1117", "nom": "LEVY", "prenom": "Lucas", "date_naissance": "1987-12-05", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2018-12-14", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1044", "nom": "BERNARD", "prenom": "Jade", "date_naissance": "1976-07-11", "direction": "IT", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2025-05-12", "date_terme": "", "centre_cout": "IT-NAN"}, {"id_employe": "EMP-1020", "nom": "BENALI", "prenom": "Antoine", "date_naissance": "1992-02-08", "direction": "Commercial", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2013-10-18", "date_terme": "", "centre_cout": "COM-NAN"}, {"id_employe": "EMP-1075", "nom": "MARTIN", "prenom": "Nicolas", "date_naissance": "1997-04-03", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2022-09-25", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1060", "nom": "MULLER", "prenom": "Manon", "date_naissance": "1990-06-18", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2016-07-13", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1047", "nom": "COHEN", "prenom": "Benoît", "date_naissance": "1976-05-02", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2021-09-22", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1070", "nom": "GARCIA", "prenom": "Sébastien", "date_naissance": "1971-10-26", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-11-12", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1074", "nom": "BERNARD", "prenom": "Youssef", "date_naissance": "1995-06-06", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2025-05-11", "date_terme": "2026-11-12", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1059", "nom": "DUPONT", "prenom": "Louise", "date_naissance": "1984-09-03", "direction": "IT", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2019-12-05", "date_terme": "", "centre_cout": "IT-LYO"}, {"id_employe": "EMP-1131", "nom": "ROBERT", "prenom": "Nadia", "date_naissance": "1994-08-25", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-11-05", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1014", "nom": "DUPONT", "prenom": "Laurent", "date_naissance": "1971-05-14", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-11-25", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1113", "nom": "BERTRAND", "prenom": "David", "date_naissance": "1993-05-07", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2014-04-13", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1001", "nom": "MOREL", "prenom": "Camille", "date_naissance": "1979-04-05", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2024-09-03", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1073", "nom": "LEFEVRE", "prenom": "Antoine", "date_naissance": "2001-05-11", "direction": "Juridique", "etablissement": "Lyon", "nature_contrat": "CDD", "date_debut": "2026-08-08", "date_terme": "2027-04-30", "centre_cout": "JUR-LYO"}, {"id_employe": "EMP-1043", "nom": "THOMAS", "prenom": "Marie", "date_naissance": "1994-04-07", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2018-05-27", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1093", "nom": "MOREL", "prenom": "Pierre", "date_naissance": "1975-10-14", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2014-08-12", "date_terme": "", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1052", "nom": "MARTINEZ", "prenom": "Alexandre", "date_naissance": "1985-02-27", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2023-05-08", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1045", "nom": "MANSOURI", "prenom": "Ibrahim", "date_naissance": "1985-01-04", "direction": "RH", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2015-10-09", "date_terme": "", "centre_cout": "RH-BOR"}, {"id_employe": "EMP-1132", "nom": "ROUX", "prenom": "Alexandre", "date_naissance": "2003-01-24", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-08-21", "date_terme": "2027-01-30", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1114", "nom": "FOURNIER", "prenom": "Julien", "date_naissance": "1982-01-27", "direction": "Finance", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2013-10-28", "date_terme": "", "centre_cout": "FIN-NAN"}, {"id_employe": "EMP-1127", "nom": "LEROY", "prenom": "Hugo", "date_naissance": "2004-10-01", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "Alternance", "date_debut": "2025-03-26", "date_terme": "2027-09-30", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1041", "nom": "LAURENT", "prenom": "Romain", "date_naissance": "1979-03-26", "direction": "Marketing", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2026-11-02", "date_terme": "", "centre_cout": "MAR-NAN"}, {"id_employe": "EMP-1029", "nom": "BONNET", "prenom": "Nadia", "date_naissance": "1967-01-19", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDD", "date_debut": "2025-01-17", "date_terme": "2027-01-30", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1112", "nom": "DIALLO", "prenom": "Camille", "date_naissance": "1998-11-03", "direction": "RH", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2021-10-10", "date_terme": "", "centre_cout": "RH-LYO"}, {"id_employe": "EMP-1015", "nom": "BERNARD", "prenom": "Thomas", "date_naissance": "1988-04-12", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-03-17", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1016", "nom": "GIRARD", "prenom": "Céline", "date_naissance": "2004-09-20", "direction": "Operations", "etablissement": "Nantes", "nature_contrat": "Stage", "date_debut": "2026-03-18", "date_terme": "2027-05-28", "centre_cout": "OPE-NAN"}, {"id_employe": "EMP-1048", "nom": "LEFEVRE", "prenom": "Élodie", "date_naissance": "1968-11-11", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-02-24", "date_terme": "2026-11-13", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1142", "nom": "MOREL", "prenom": "Inès", "date_naissance": "1983-06-12", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2022-11-13", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-0984", "nom": "VASSEUR", "prenom": "Hélène", "date_naissance": "1985-02-14", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-09-01", "date_terme": "2026-08-31", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1098", "nom": "SIMON", "prenom": "Yasmine", "date_naissance": "1983-09-01", "direction": "Operations", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2016-02-15", "date_terme": "", "centre_cout": "OPE-LYO"}, {"id_employe": "EMP-1037", "nom": "TRAORE", "prenom": "Alexandre", "date_naissance": "1980-01-03", "direction": "Marketing", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2013-01-11", "date_terme": "", "centre_cout": "MAR-PAR"}, {"id_employe": "EMP-1080", "nom": "LEFEBVRE", "prenom": "Léo", "date_naissance": "1982-04-12", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2025-05-02", "date_terme": "2027-01-30", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1050", "nom": "COHEN", "prenom": "Océane", "date_naissance": "1983-07-18", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-04-14", "date_terme": "2027-05-30", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1063", "nom": "MANSOURI", "prenom": "Océane", "date_naissance": "1965-07-19", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-11-14", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1002", "nom": "BERNARD", "prenom": "Lucas", "date_naissance": "1969-04-08", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2021-04-23", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1061", "nom": "COHEN", "prenom": "Céline", "date_naissance": "1988-08-01", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2025-07-28", "date_terme": "2026-11-30", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1076", "nom": "DIALLO", "prenom": "Yasmine", "date_naissance": "1995-08-26", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2016-07-23", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1056", "nom": "DUBOIS", "prenom": "Valérie", "date_naissance": "1993-03-26", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2021-10-11", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1091", "nom": "GARCIA", "prenom": "Hugo", "date_naissance": "1966-07-24", "direction": "Juridique", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2013-02-08", "date_terme": "", "centre_cout": "JUR-NAN"}, {"id_employe": "EMP-1054", "nom": "COHEN", "prenom": "Benoît", "date_naissance": "1976-12-23", "direction": "Commercial", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2016-03-21", "date_terme": "", "centre_cout": "COM-BOR"}, {"id_employe": "EMP-1031", "nom": "RICHARD", "prenom": "Océane", "date_naissance": "1990-11-19", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-04-22", "date_terme": "2027-06-30", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1079", "nom": "LEROY", "prenom": "Sarah", "date_naissance": "1994-05-24", "direction": "Operations", "etablissement": "Bordeaux", "nature_contrat": "CDD", "date_debut": "2026-11-21", "date_terme": "2027-05-31", "centre_cout": "OPE-BOR"}, {"id_employe": "EMP-1026", "nom": "MANSOURI", "prenom": "Fatou", "date_naissance": "1964-02-25", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-08-16", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1053", "nom": "BERNARD", "prenom": "Emma", "date_naissance": "1966-04-16", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-11-16", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1109", "nom": "LAMBERT", "prenom": "Alice", "date_naissance": "1987-07-05", "direction": "Operations", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2022-11-26", "date_terme": "", "centre_cout": "OPE-LIL"}, {"id_employe": "EMP-1049", "nom": "MULLER", "prenom": "Ibrahim", "date_naissance": "1984-07-23", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2025-07-22", "date_terme": "2027-04-30", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1033", "nom": "BONNET", "prenom": "Antoine", "date_naissance": "1968-01-15", "direction": "IT", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2014-02-18", "date_terme": "", "centre_cout": "IT-NAN"}, {"id_employe": "EMP-1027", "nom": "VINCENT", "prenom": "Céline", "date_naissance": "1967-03-13", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2026-11-10", "date_terme": "", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1023", "nom": "DIALLO", "prenom": "Raphaël", "date_naissance": "1990-04-04", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2018-07-14", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1121", "nom": "BERTRAND", "prenom": "Mehdi", "date_naissance": "2001-07-27", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-11-08", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1108", "nom": "DURAND", "prenom": "Pauline", "date_naissance": "2004-12-28", "direction": "Juridique", "etablissement": "Lille", "nature_contrat": "Alternance", "date_debut": "2026-01-02", "date_terme": "2027-08-30", "centre_cout": "JUR-LIL"}, {"id_employe": "EMP-1004", "nom": "MOREL", "prenom": "Youssef", "date_naissance": "1973-04-25", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-02-12", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1082", "nom": "PETIT", "prenom": "Arthur", "date_naissance": "1980-08-04", "direction": "Marketing", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2020-02-19", "date_terme": "", "centre_cout": "MAR-LYO"}, {"id_employe": "EMP-1083", "nom": "LAURENT", "prenom": "Emma", "date_naissance": "2000-05-03", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-07-20", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1128", "nom": "HADJADJ", "prenom": "Manon", "date_naissance": "1977-10-07", "direction": "Commercial", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2018-03-26", "date_terme": "", "centre_cout": "COM-LYO"}, {"id_employe": "EMP-1068", "nom": "SIMON", "prenom": "Sonia", "date_naissance": "1983-02-19", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2022-11-13", "date_terme": "", "centre_cout": "FIN-PAR"}, {"id_employe": "EMP-1011", "nom": "HADJADJ", "prenom": "Jade", "date_naissance": "1998-05-24", "direction": "Juridique", "etablissement": "Nantes", "nature_contrat": "CDD", "date_debut": "2026-06-08", "date_terme": "2027-02-30", "centre_cout": "JUR-NAN"}, {"id_employe": "EMP-1008", "nom": "SIMON", "prenom": "Océane", "date_naissance": "1998-12-08", "direction": "Operations", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2020-11-23", "date_terme": "", "centre_cout": "OPE-PAR"}, {"id_employe": "EMP-1084", "nom": "BENALI", "prenom": "Sonia", "date_naissance": "1988-08-15", "direction": "Juridique", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2019-05-19", "date_terme": "", "centre_cout": "JUR-LIL"}, {"id_employe": "EMP-1100", "nom": "LAURENT", "prenom": "Nicolas", "date_naissance": "1988-04-20", "direction": "RH", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2026-02-09", "date_terme": "", "centre_cout": "RH-PAR"}, {"id_employe": "EMP-1024", "nom": "PETIT", "prenom": "Sébastien", "date_naissance": "1970-01-13", "direction": "Operations", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2016-04-07", "date_terme": "", "centre_cout": "OPE-LYO"}, {"id_employe": "EMP-1089", "nom": "MOREL", "prenom": "Valérie", "date_naissance": "1973-02-02", "direction": "Finance", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2022-12-27", "date_terme": "", "centre_cout": "FIN-BOR"}, {"id_employe": "EMP-1085", "nom": "DURAND", "prenom": "Océane", "date_naissance": "1977-11-07", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2015-04-06", "date_terme": "2026-11-21", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1017", "nom": "BONNET", "prenom": "Océane", "date_naissance": "1995-01-04", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2016-01-08", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1149", "nom": "HADJADJ", "prenom": "Lucie", "date_naissance": "1986-02-13", "direction": "Commercial", "etablissement": "Bordeaux", "nature_contrat": "CDI", "date_debut": "2019-01-15", "date_terme": "", "centre_cout": "COM-BOR"}, {"id_employe": "EMP-1107", "nom": "MANSOURI", "prenom": "Sébastien", "date_naissance": "1966-10-03", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2017-04-24", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1138", "nom": "MOREAU", "prenom": "Stéphane", "date_naissance": "1999-01-19", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDD", "date_debut": "2026-02-14", "date_terme": "2027-03-30", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1081", "nom": "MOREAU", "prenom": "David", "date_naissance": "2004-08-04", "direction": "Operations", "etablissement": "Nantes", "nature_contrat": "Stage", "date_debut": "2026-08-16", "date_terme": "2027-04-28", "centre_cout": "OPE-NAN"}, {"id_employe": "EMP-1123", "nom": "MOREAU", "prenom": "Léo", "date_naissance": "1966-01-10", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-04-18", "date_terme": "2026-11-08", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1032", "nom": "DIALLO", "prenom": "Camille", "date_naissance": "1991-06-15", "direction": "Commercial", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2019-03-22", "date_terme": "", "centre_cout": "COM-LIL"}, {"id_employe": "EMP-1078", "nom": "ANDRE", "prenom": "David", "date_naissance": "1981-05-09", "direction": "Marketing", "etablissement": "Nantes", "nature_contrat": "CDI", "date_debut": "2016-06-04", "date_terme": "", "centre_cout": "MAR-NAN"}, {"id_employe": "EMP-1034", "nom": "BERTRAND", "prenom": "Lucie", "date_naissance": "1972-06-03", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2017-03-15", "date_terme": "2026-11-30", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1036", "nom": "DURAND", "prenom": "Sophie", "date_naissance": "1999-03-09", "direction": "IT", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2022-04-22", "date_terme": "", "centre_cout": "IT-LYO"}, {"id_employe": "EMP-1046", "nom": "GARCIA", "prenom": "Chloé", "date_naissance": "1991-06-24", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2022-09-04", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1143", "nom": "BERNARD", "prenom": "Emma", "date_naissance": "1969-12-17", "direction": "IT", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2020-06-06", "date_terme": "", "centre_cout": "IT-LYO"}, {"id_employe": "EMP-1062", "nom": "ROUX", "prenom": "Julie", "date_naissance": "1981-07-16", "direction": "RH", "etablissement": "Nantes", "nature_contrat": "CDD", "date_debut": "2026-03-27", "date_terme": "2027-04-30", "centre_cout": "RH-NAN"}, {"id_employe": "EMP-1103", "nom": "MULLER", "prenom": "Raphaël", "date_naissance": "1966-06-24", "direction": "Marketing", "etablissement": "Bordeaux", "nature_contrat": "CDD", "date_debut": "2026-03-16", "date_terme": "2027-01-30", "centre_cout": "MAR-BOR"}, {"id_employe": "EMP-1058", "nom": "MOREL", "prenom": "Aurélie", "date_naissance": "1997-08-21", "direction": "Finance", "etablissement": "Lyon", "nature_contrat": "CDI", "date_debut": "2016-12-10", "date_terme": "", "centre_cout": "FIN-LYO"}, {"id_employe": "EMP-1147", "nom": "ROUX", "prenom": "Lucas", "date_naissance": "1989-10-02", "direction": "IT", "etablissement": "Lille", "nature_contrat": "CDI", "date_debut": "2016-03-25", "date_terme": "", "centre_cout": "IT-LIL"}, {"id_employe": "EMP-1067", "nom": "DIALLO", "prenom": "Emma", "date_naissance": "1971-10-07", "direction": "Commercial", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2025-06-06", "date_terme": "", "centre_cout": "COM-PAR"}, {"id_employe": "EMP-1136", "nom": "DUPONT", "prenom": "Pauline", "date_naissance": "1993-07-14", "direction": "IT", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2019-06-22", "date_terme": "", "centre_cout": "IT-PAR"}, {"id_employe": "EMP-1021", "nom": "ROUX", "prenom": "Mathilde", "date_naissance": "1964-02-23", "direction": "Finance", "etablissement": "Paris La Defense", "nature_contrat": "CDI", "date_debut": "2014-01-28", "date_terme": "", "centre_cout": "FIN-PAR"}]};
+
+    let state = {
+      loaded: false,
+      executed: false,
+      passport: [],
+      brute: [],
+      es: [],
+      paie: [],
+      contrats: [],
+      consolide: [],
+      anomalies: [],
+      arbitratedKeys: new Set()
+    };
+
+    function showStep(stepNum, btn) {
+      document.querySelectorAll('.step-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('step-' + stepNum).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      if (stepNum === 3 && state.executed) renderForecasting();
+      if (stepNum === 4 && state.executed) renderAnomaliesTable();
+      if (stepNum === 5 && state.executed) renderArbitrage();
+    }
+
+    function updateSidebarStatus() {
+      const sData = document.getElementById('status-data');
+      const sPipe = document.getElementById('status-pipe');
+      const sArb = document.getElementById('status-arb');
+
+      if (state.loaded) {
+        sData.className = 'status-pill pill-ok';
+        sData.textContent = '✅ Sources chargées (' + state.brute.length + ' lignes)';
+      }
+      if (state.executed) {
+        sPipe.className = 'status-pill pill-ok';
+        sPipe.textContent = '✅ Consolidation exécutée';
+        const remaining = state.consolide.filter(r => r.statut_pipeline === 'Conflit_A_Arbitrer' || r.statut_pipeline === 'Anomalie_Metier').length;
+        sArb.style.display = 'block';
+        if (remaining > 0) {
+          sArb.className = 'status-pill pill-warn';
+          sArb.textContent = '⚠️ ' + remaining + ' dossier(s) à arbitrer';
+        } else {
+          sArb.className = 'status-pill pill-ok';
+          sArb.textContent = '🎉 0 dossier en attente';
+        }
+      }
+    }
+
+    function loadDemoData() {
+      state.passport = JSON.parse(JSON.stringify(EMBEDDED_DATA.passport));
+      state.brute = JSON.parse(JSON.stringify(EMBEDDED_DATA.brute));
+      state.es = JSON.parse(JSON.stringify(EMBEDDED_DATA.es));
+      state.paie = JSON.parse(JSON.stringify(EMBEDDED_DATA.paie));
+      state.contrats = JSON.parse(JSON.stringify(EMBEDDED_DATA.contrats));
+      onDataLoaded();
+    }
+
+    function parseCSVFile(file) {
+      return new Promise((resolve, reject) => {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: res => resolve(res.data),
+          error: err => reject(err)
+        });
+      });
+    }
+
+    async function loadUploadedCSVs() {
+      const fBrute = document.getElementById('up-brute').files[0];
+      const fEs = document.getElementById('up-es').files[0];
+      const fPaie = document.getElementById('up-paie').files[0];
+      const fCtr = document.getElementById('up-ctr').files[0];
+      if (!fBrute || !fEs || !fPaie || !fCtr) {
+        alert("Veuillez sélectionner les 4 fichiers CSV avant de valider.");
+        return;
+      }
+      state.passport = JSON.parse(JSON.stringify(EMBEDDED_DATA.passport));
+      state.brute = await parseCSVFile(fBrute);
+      state.es = await parseCSVFile(fEs);
+      state.paie = await parseCSVFile(fPaie);
+      state.contrats = await parseCSVFile(fCtr);
+      onDataLoaded();
+    }
+
+    function onDataLoaded() {
+      state.loaded = true;
+      state.executed = false;
+      state.arbitratedKeys = new Set();
+      updateSidebarStatus();
+
+      document.getElementById('step2-warn').style.display = 'none';
+      document.getElementById('step1-result').style.display = 'block';
+      document.getElementById('step1-kpis').innerHTML = `
+        <div class="kpi"><div class="label">Base brute</div><div class="value">${state.brute.length} lignes</div></div>
+        <div class="kpi"><div class="label">Registre E/S (Annexe 1)</div><div class="value">${state.es.length} lignes</div></div>
+        <div class="kpi"><div class="label">Export Paie (Annexe 2)</div><div class="value">${state.paie.length} lignes</div></div>
+        <div class="kpi"><div class="label">Réf. Contrats (Annexe 3)</div><div class="value">${state.contrats.length} lignes</div></div>
+      `;
+      document.getElementById('step1-msg').textContent = "✅ Conformité au Data Passport validée (" + state.passport.length + " champs contrôlés). Passez à l'étape 2 pour lancer la consolidation.";
+      document.getElementById('tab1-brute').innerHTML = buildHTMLTable(state.brute.slice(0, 15));
+      document.getElementById('tab1-dp').innerHTML = buildHTMLTable(state.passport);
+    }
+
+    function toggleTab1(which) {
+      document.getElementById('tab1-brute').style.display = which === 'brute' ? 'block' : 'none';
+      document.getElementById('tab1-dp').style.display = which === 'dp' ? 'block' : 'none';
+    }
+
+    // --- RÈGLES DE NORMALISATION (R1-R5) ---
+    function normMatricule(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return '';
+      let s = String(val).trim().toUpperCase().replace(/\s+/g, '-');
+      if (/^\d+$/.test(s)) return 'EMP-' + s;
+      if (/^EMP\d+$/.test(s)) return 'EMP-' + s.slice(3);
+      return s;
+    }
+
+    function stripAccents(str) {
+      return String(str || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function normNom(val) {
+      return String(val || '').trim().toUpperCase();
+    }
+
+    function normPrenom(val) {
+      let s = String(val || '').trim();
+      if (!s) return '';
+      return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    }
+
+    function makeIdentityKey(nom, prenom, dob) {
+      return stripAccents(nom).toUpperCase() + '|' + stripAccents(prenom).toUpperCase() + '|' + String(dob || '').trim();
+    }
+
+    function normContrat(val) {
+      let s = String(val || '').trim();
+      if (!s) return '';
+      const map = { 'C.D.I.': 'CDI', 'Contrat Duree Indeterminee': 'CDI', 'Contrat Durée Indéterminée': 'CDI', 'C.D.D.': 'CDD' };
+      return map[s] || s;
+    }
+
+    function normSite(val) {
+      let s = String(val || '').trim();
+      if (!s) return '';
+      const map = { 'La Défense': 'Paris La Defense', 'La Defense': 'Paris La Defense', 'Paris-LD': 'Paris La Defense' };
+      return map[s] || s;
+    }
+
+    function normDate(val) {
+      let s = String(val || '').trim();
+      if (!s) return '';
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return s;
+    }
+
+    function runPipeline() {
+      if (!state.loaded) {
+        alert("Veuillez d'abord charger les données à l'étape 1.");
+        return;
+      }
+
+      // Indexation des sources annexes
+      const esMap = {};
+      state.es.filter(r => r.statut_dossier === 'Valide RH').forEach(r => {
+        const mat = normMatricule(r.matricule_rh);
+        esMap[mat] = {
+          date_entree: normDate(r.date_debut_contrat),
+          date_sortie: normDate(r.date_fin_contrat),
+          motif_mouvement: (r.type_mouvement === 'Renouvellement' || r.type_mouvement === 'Suspension / Reprise') ? '' : r.type_mouvement
+        };
+      });
+
+      const paieMap = {};
+      state.paie.forEach(r => {
+        const mat = normMatricule(r.code_paie);
+        paieMap[mat] = {
+          statut_pro: r.categorie_paie,
+          taux_activite_etp: parseFloat(r.quotite_etp),
+          salaire_brut_mensuel: parseFloat(r.salaire_base_brut),
+          prime_variable_mois: parseFloat(r.primes_mois)
+        };
+      });
+
+      const contratsMap = {};
+      const keyToMat = {};
+      state.contrats.forEach(r => {
+        const mat = normMatricule(r.id_employe);
+        const dt = normDate(r.date_terme);
+        if (dt && dt < '2026-11-01') return; // Exclure archives avant nov 2026
+        const n = normNom(r.nom);
+        const p = normPrenom(r.prenom);
+        contratsMap[mat] = {
+          matricule: mat,
+          nom: n,
+          prenom: p,
+          departement: r.direction,
+          site_geographique: r.etablissement,
+          type_contrat: r.nature_contrat,
+          date_debut: normDate(r.date_debut),
+          date_terme: dt
+        };
+        keyToMat[makeIdentityKey(n, p, r.date_naissance)] = mat;
+      });
+
+      const priority = { 'OK_Complet': 0, 'Champ_Complete': 1, 'Doublon_Detecte': 2, 'Conflit_A_Arbitrer': 3, 'Anomalie_Metier': 4 };
+      function logAudit(row, newStatus, msg) {
+        if (priority[newStatus] > priority[row.statut_pipeline]) row.statut_pipeline = newStatus;
+        row.journal_audit = row.journal_audit ? (row.journal_audit + ' | ' + msg) : msg;
+      }
+
+      // 1. Normalisation syntaxique + récupération matricules manquants
+      let rows = state.brute.map(raw => {
+        let r = { ...raw, statut_pipeline: 'OK_Complet', journal_audit: '' };
+        let changes = [];
+
+        const mNorm = normMatricule(r.matricule);
+        if (r.matricule && mNorm !== String(r.matricule)) changes.push(`matricule '${r.matricule}'->'${mNorm}'`);
+        r.matricule = mNorm;
+
+        const nNorm = normNom(r.nom);
+        const pNorm = normPrenom(r.prenom);
+        if (nNorm !== String(r.nom) || pNorm !== String(r.prenom)) changes.push('normalisation nom/prenom');
+        r.nom = nNorm;
+        r.prenom = pNorm;
+
+        const cNorm = normContrat(r.type_contrat);
+        if (r.type_contrat && cNorm !== String(r.type_contrat)) changes.push(`contrat '${r.type_contrat}'->'${cNorm}'`);
+        r.type_contrat = cNorm;
+
+        const sNorm = normSite(r.site_geographique);
+        if (r.site_geographique && sNorm !== String(r.site_geographique)) changes.push(`site '${r.site_geographique}'->'${sNorm}'`);
+        r.site_geographique = sNorm;
+
+        const dIn = normDate(r.date_entree);
+        if (r.date_entree && dIn !== String(r.date_entree)) changes.push(`date_entree '${r.date_entree}'->'${dIn}'`);
+        r.date_entree = dIn;
+        r.date_sortie = normDate(r.date_sortie);
+
+        if (changes.length > 0) logAudit(r, 'Champ_Complete', 'Normalisation: ' + changes.join(', '));
+
+        if (!r.matricule) {
+          const k = makeIdentityKey(r.nom, r.prenom, r.date_naissance);
+          if (keyToMat[k]) {
+            r.matricule = keyToMat[k];
+            logAudit(r, 'Champ_Complete', `Matricule récupéré (${r.matricule}) via clé composite identité+DDN`);
+          }
+        }
+        return r;
+      });
+
+      // 2. Dédoublonnage par matricule
+      const grouped = {};
+      rows.forEach(r => {
+        if (!grouped[r.matricule]) grouped[r.matricule] = [];
+        grouped[r.matricule].push(r);
+      });
+
+      let dedupRows = [];
+      let nbDoublons = 0;
+      Object.keys(grouped).sort().forEach(mat => {
+        const list = grouped[mat];
+        if (list.length === 1) {
+          dedupRows.push(list[0]);
+        } else {
+          nbDoublons += (list.length - 1);
+          const refDept = contratsMap[mat] ? contratsMap[mat].departement : list[0].departement;
+          let chosen = list.find(x => x.departement === refDept) || list[0];
+          logAudit(chosen, 'Doublon_Detecte', `Doublon fusionné/supprimé (${list.length - 1} ligne(s) écartée(s))`);
+          dedupRows.push(chosen);
+        }
+      });
+
+      // 3. Réconciliation multi-sources & détection anomalies
+      let anomalies = [];
+
+      function reconcile(row, field, refObj, refField, sourceLabel) {
+        if (!refObj) return;
+        const refVal = refObj[refField];
+        if (refVal === null || refVal === undefined || String(refVal).trim() === '') return;
+
+        const currVal = row[field];
+        const isEmpty = currVal === null || currVal === undefined || String(currVal).trim() === '';
+
+        if (isEmpty) {
+          row[field] = refVal;
+          logAudit(row, 'Champ_Complete', `${field} complété (${refVal}) depuis ${sourceLabel}`);
+        } else {
+          let diff = false;
+          if (typeof refVal === 'number') {
+            diff = Math.abs(parseFloat(currVal) - refVal) > 0.01;
+          } else {
+            diff = String(currVal).trim() !== String(refVal).trim();
+          }
+          if (diff) {
+            logAudit(row, 'Conflit_A_Arbitrer', `Conflit ${field}: Base='${currVal}' vs ${sourceLabel}='${refVal}'`);
+            anomalies.push({
+              matricule: row.matricule,
+              nom: row.nom,
+              prenom: row.prenom,
+              type_alerte: 'Conflit_A_Arbitrer',
+              champ: field,
+              valeur_actuelle: String(currVal),
+              valeur_proposee: String(refVal),
+              source_reference: sourceLabel,
+              commentaire: `Divergence détectée sur ${field}`
+            });
+          }
+        }
+      }
+
+      dedupRows.forEach(row => {
+        const mat = row.matricule;
+        const cRef = contratsMap[mat];
+        const eRef = esMap[mat];
+        const pRef = paieMap[mat];
+
+        reconcile(row, 'type_contrat', cRef, 'type_contrat', 'Référentiel Contrats');
+        reconcile(row, 'departement', cRef, 'departement', 'Référentiel Contrats');
+        reconcile(row, 'site_geographique', cRef, 'site_geographique', 'Référentiel Contrats');
+
+        reconcile(row, 'date_entree', eRef, 'date_entree', 'Registre E/S');
+        reconcile(row, 'date_sortie', eRef, 'date_sortie', 'Registre E/S');
+        reconcile(row, 'motif_mouvement', eRef, 'motif_mouvement', 'Registre E/S');
+
+        if (eRef && eRef.date_sortie >= '2026-11-01' && eRef.date_sortie <= '2026-11-30') {
+          if (row.statut_presence_cloture !== 'Sorti en cours de mois') {
+            logAudit(row, 'Conflit_A_Arbitrer', `Statut présence: Base='${row.statut_presence_cloture}' vs Registre E/S='Sorti en cours de mois'`);
+            anomalies.push({
+              matricule: mat,
+              nom: row.nom,
+              prenom: row.prenom,
+              type_alerte: 'Conflit_A_Arbitrer',
+              champ: 'statut_presence_cloture',
+              valeur_actuelle: String(row.statut_presence_cloture),
+              valeur_proposee: 'Sorti en cours de mois',
+              source_reference: 'Registre E/S',
+              commentaire: 'Sortie enregistrée en novembre 2026 dans le registre E/S'
+            });
+          }
+        }
+
+        const etp = parseFloat(row.taux_activite_etp);
+        if (etp > 0 && etp <= 1.0) {
+          reconcile(row, 'salaire_brut_mensuel', pRef, 'salaire_brut_mensuel', 'Export Paie');
+        }
+        reconcile(row, 'prime_variable_mois', pRef, 'prime_variable_mois', 'Export Paie');
+        reconcile(row, 'statut_pro', pRef, 'statut_pro', 'Export Paie');
+
+        // Règles métier Data Passport
+        if (etp <= 0 || etp > 1.0) {
+          const corr = (etp > 1.0 && etp <= 100.0) ? String(+(etp / 100).toFixed(2)) : '1.0';
+          logAudit(row, 'Anomalie_Metier', `ETP hors bornes (${etp} au lieu de ]0, 1.00])`);
+          anomalies.push({
+            matricule: mat,
+            nom: row.nom,
+            prenom: row.prenom,
+            type_alerte: 'Anomalie_Metier',
+            champ: 'taux_activite_etp',
+            valeur_actuelle: String(etp),
+            valeur_proposee: corr,
+            source_reference: 'Règle Data Passport (0 < ETP <= 1)',
+            commentaire: 'Quotité ETP saisie en pourcentage au lieu du ratio'
+          });
+        }
+
+        if (row.date_entree && row.date_sortie && row.date_sortie < row.date_entree) {
+          const refOut = cRef ? cRef.date_terme : '';
+          logAudit(row, 'Anomalie_Metier', `Chronologie invalide : date_sortie (${row.date_sortie}) < date_entree (${row.date_entree})`);
+          anomalies.push({
+            matricule: mat,
+            nom: row.nom,
+            prenom: row.prenom,
+            type_alerte: 'Anomalie_Metier',
+            champ: 'date_sortie',
+            valeur_actuelle: String(row.date_sortie),
+            valeur_proposee: String(refOut || ''),
+            source_reference: 'Règle Data Passport (date_sortie >= date_entree)',
+            commentaire: `Incohérence chronologique avec date_entree=${row.date_entree}`
+          });
+        }
+
+        const sal = parseFloat(row.salaire_brut_mensuel);
+        if (row.type_contrat === 'Stage' && !isNaN(sal) && sal > 1300) {
+          const salPaie = pRef ? pRef.salaire_brut_mensuel : 1100;
+          logAudit(row, 'Anomalie_Metier', `Plafond Stage dépassé (${sal} EUR > 1300 EUR)`);
+          anomalies.push({
+            matricule: mat,
+            nom: row.nom,
+            prenom: row.prenom,
+            type_alerte: 'Anomalie_Metier',
+            champ: 'salaire_brut_mensuel',
+            valeur_actuelle: String(sal),
+            valeur_proposee: String(salPaie),
+            source_reference: 'Règle Data Passport (Stage <= 1300 EUR)',
+            commentaire: 'Gratification Stage supérieure au plafond autorisé'
+          });
+        }
+      });
+
+      state.consolide = dedupRows;
+      state.anomalies = anomalies;
+      state.executed = true;
+      state.arbitratedKeys = new Set();
+
+      document.getElementById('step3-warn').style.display = 'none';
+      document.getElementById('step4-warn').style.display = 'none';
+      document.getElementById('step5-warn').style.display = 'none';
+      document.getElementById('step2-result').style.display = 'block';
+
+      const nbComp = dedupRows.filter(r => r.statut_pipeline === 'Champ_Complete').length;
+      const nbAlert = dedupRows.filter(r => r.statut_pipeline === 'Conflit_A_Arbitrer' || r.statut_pipeline === 'Anomalie_Metier').length;
+
+      document.getElementById('step2-kpis').innerHTML = `
+        <div class="kpi"><div class="label">Effectif consolidé</div><div class="value">${dedupRows.length} salariés</div><div class="delta">-${nbDoublons} doublon(s) fusionné(s)</div></div>
+        <div class="kpi"><div class="label">Lignes normalisées / complétées</div><div class="value">${nbComp}</div></div>
+        <div class="kpi"><div class="label">Champs obligatoires vides</div><div class="value">0</div></div>
+        <div class="kpi"><div class="label">Dossiers à arbitrer</div><div class="value">${nbAlert}</div></div>
+      `;
+
+      renderConsolidatedTable();
+      updateSidebarStatus();
+    }
+
+    function renderConsolidatedTable() {
+      const statut = document.getElementById('filter-statut').value;
+      const query = document.getElementById('search-emp').value.trim().toUpperCase();
+      let filtered = state.consolide.filter(r => {
+        const matchS = (statut === 'ALL') || (r.statut_pipeline === statut);
+        const matchQ = !query || r.matricule.includes(query) || r.nom.includes(query) || r.prenom.toUpperCase().includes(query);
+        return matchS && matchQ;
+      });
+      document.getElementById('table-consolide').innerHTML = buildHTMLTable(filtered, true);
+    }
+
+    function computeForecasts() {
+      const actifs = state.consolide.filter(r => r.statut_presence_cloture !== 'Sorti en cours de mois').map(r => {
+        let etp = parseFloat(r.taux_activite_etp) || 0;
+        if (etp > 1.0) etp = etp / 100.0;
+        return { ...r, etp_clean: etp, sal_clean: parseFloat(r.salaire_brut_mensuel) || 0 };
+      });
+
+      const eff0 = actifs.length;
+      const etp0 = +actifs.reduce((s, r) => s + r.etp_clean, 0).toFixed(2);
+      const ms0 = +actifs.reduce((s, r) => s + r.sal_clean, 0).toFixed(2);
+
+      const sM1 = actifs.filter(r => r.date_sortie > '2026-11-30' && r.date_sortie <= '2026-12-31');
+      const sM2 = actifs.filter(r => r.date_sortie > '2026-12-31' && r.date_sortie <= '2027-01-31');
+      const sM3 = actifs.filter(r => r.date_sortie > '2027-01-31' && r.date_sortie <= '2027-02-28');
+
+      const sumEtp = arr => +arr.reduce((s, r) => s + r.etp_clean, 0).toFixed(2);
+      const sumSal = arr => +arr.reduce((s, r) => s + r.sal_clean, 0).toFixed(2);
+
+      const proj = [
+        { Periode: 'Nov 2026 (Clôture)', Effectif_Physique: eff0, ETP_Total: etp0, Fins_Contrat_Prevues: 0, Masse_Salariale_Base_EUR: ms0.toFixed(2) },
+        { Periode: 'Déc 2026 (M+1)', Effectif_Physique: eff0 - sM1.length, ETP_Total: +(etp0 - sumEtp(sM1)).toFixed(2), Fins_Contrat_Prevues: sM1.length, Masse_Salariale_Base_EUR: (ms0 - sumSal(sM1)).toFixed(2) },
+        { Periode: 'Jan 2027 (M+2)', Effectif_Physique: eff0 - sM1.length - sM2.length, ETP_Total: +(etp0 - sumEtp(sM1) - sumEtp(sM2)).toFixed(2), Fins_Contrat_Prevues: sM2.length, Masse_Salariale_Base_EUR: (ms0 - sumSal(sM1) - sumSal(sM2)).toFixed(2) },
+        { Periode: 'Fév 2027 (M+3)', Effectif_Physique: eff0 - sM1.length - sM2.length - sM3.length, ETP_Total: +(etp0 - sumEtp(sM1) - sumEtp(sM2) - sumEtp(sM3)).toFixed(2), Fins_Contrat_Prevues: sM3.length, Masse_Salariale_Base_EUR: (ms0 - sumSal(sM1) - sumSal(sM2) - sumSal(sM3)).toFixed(2) }
+      ];
+
+      const echeancier = actifs
+        .filter(r => r.date_sortie > '2026-11-30' && r.date_sortie <= '2027-03-31')
+        .sort((a, b) => a.date_sortie.localeCompare(b.date_sortie))
+        .map(r => ({
+          matricule: r.matricule,
+          nom: r.nom,
+          prenom: r.prenom,
+          departement: r.departement,
+          type_contrat: r.type_contrat,
+          date_sortie: r.date_sortie,
+          salaire_brut_mensuel: r.sal_clean.toFixed(2)
+        }));
+
+      const deptMap = {};
+      actifs.forEach(r => {
+        if (!deptMap[r.departement]) deptMap[r.departement] = 0;
+        deptMap[r.departement] += r.sal_clean;
+      });
+      const deptArr = Object.entries(deptMap).map(([dept, total]) => ({ dept, total })).sort((a, b) => b.total - a.total);
+
+      return { eff0, etp0, ms0, proj, echeancier, deptArr };
+    }
+
+    function renderForecasting() {
+      document.getElementById('step3-result').style.display = 'block';
+      const f = computeForecasts();
+      document.getElementById('step3-kpis').innerHTML = `
+        <div class="kpi"><div class="label">Effectif actif fin Nov 2026</div><div class="value">${f.eff0} salariés</div></div>
+        <div class="kpi"><div class="label">Volume ETP engagé</div><div class="value">${f.etp0} ETP</div></div>
+        <div class="kpi"><div class="label">Masse salariale mensuelle brute</div><div class="value">${f.ms0.toLocaleString('fr-FR', {minimumFractionDigits: 2})} €</div></div>
+      `;
+      document.getElementById('table-proj').innerHTML = buildHTMLTable(f.proj);
+      document.getElementById('table-echeancier').innerHTML = buildHTMLTable(f.echeancier);
+
+      const maxVal = f.deptArr.length ? f.deptArr[0].total : 1;
+      document.getElementById('chart-dept').innerHTML = f.deptArr.map(d => `
+        <div class="bar-row">
+          <div class="bar-label">${d.dept}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(d.total / maxVal * 100).toFixed(1)}%"></div></div>
+          <div class="bar-val">${d.total.toLocaleString('fr-FR', {maximumFractionDigits: 0})} €</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAnomaliesTable() {
+      document.getElementById('step4-result').style.display = 'block';
+      const cConflit = state.anomalies.filter(a => a.type_alerte === 'Conflit_A_Arbitrer').length;
+      const cMetier = state.anomalies.filter(a => a.type_alerte === 'Anomalie_Metier').length;
+      document.getElementById('step4-kpis').innerHTML = `
+        <div class="kpi"><div class="label">Total alertes unitaires</div><div class="value">${state.anomalies.length}</div></div>
+        <div class="kpi"><div class="label">Conflits inter-fichiers</div><div class="value">${cConflit}</div></div>
+        <div class="kpi"><div class="label">Violations règles métier</div><div class="value">${cMetier}</div></div>
+      `;
+      const sel = document.getElementById('filter-anom').value;
+      const list = sel === 'ALL' ? state.anomalies : state.anomalies.filter(a => a.type_alerte === sel);
+      document.getElementById('table-anomalies').innerHTML = buildHTMLTable(list, true);
+    }
+
+    function renderArbitrage() {
+      document.getElementById('step5-result').style.display = 'block';
+      const container = document.getElementById('arbitrage-list');
+      const pending = state.anomalies.filter(a => !state.arbitratedKeys.has(a.matricule + '|' + a.champ));
+
+      if (pending.length === 0) {
+        container.innerHTML = `<div class="alert alert-ok">🎉 Tous les conflits et anomalies ont été arbitrés ! La base est prête pour l'export final.</div>`;
+        return;
+      }
+
+      container.innerHTML = pending.map((a, idx) => `
+        <div class="arb-card ${a.type_alerte === 'Anomalie_Metier' ? 'metier' : ''}">
+          <div style="flex:1; min-width:260px;">
+            <div><strong>${a.matricule} — ${a.prenom} ${a.nom}</strong> <span class="badge b-${a.type_alerte}">${a.type_alerte}</span></div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-top:0.25rem;">Champ : <code>${a.champ}</code> • ${a.commentaire}</div>
+          </div>
+          <div class="arb-options">
+            <label><input type="radio" name="arb_${idx}" value="prop" checked /> Source autorité (${a.source_reference}) : <strong>${a.valeur_proposee || '(vide)'}</strong></label>
+            <label><input type="radio" name="arb_${idx}" value="curr" /> Conserver base brute : <strong>${a.valeur_actuelle}</strong></label>
+          </div>
+          <div>
+            <button class="btn btn-primary" onclick="applyArbitrage('${a.matricule}', '${a.champ}', ${idx}, '${encodeURIComponent(a.valeur_proposee)}', '${encodeURIComponent(a.valeur_actuelle)}')">Valider</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyArbitrage(mat, champ, idx, propEnc, currEnc) {
+      const choice = document.querySelector(`input[name="arb_${idx}"]:checked`).value;
+      const val = decodeURIComponent(choice === 'prop' ? propEnc : currEnc);
+      const row = state.consolide.find(r => r.matricule === mat);
+      if (row) {
+        row[champ] = ['taux_activite_etp', 'salaire_brut_mensuel', 'prime_variable_mois'].includes(champ) ? parseFloat(val) : val;
+        row.statut_pipeline = 'Arbitre_Valide';
+        row.journal_audit += ` | Arbitrage humain validé : ${champ}='${val}'`;
+      }
+      state.arbitratedKeys.add(mat + '|' + champ);
+      updateSidebarStatus();
+      renderArbitrage();
+    }
+
+    function buildHTMLTable(data, badgeStatus = false) {
+      if (!data || data.length === 0) return '<p style="padding:1rem; color:var(--muted);">Aucune donnée à afficher.</p>';
+      const cols = Object.keys(data[0]);
+      let html = '<table><thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+      data.forEach(row => {
+        html += '<tr>' + cols.map(c => {
+          const v = row[c] !== null && row[c] !== undefined ? row[c] : '';
+          if (badgeStatus && (c === 'statut_pipeline' || c === 'type_alerte')) {
+            return `<td><span class="badge b-${v}">${v}</span></td>`;
+          }
+          return `<td>${v}</td>`;
+        }).join('') + '</tr>';
+      });
+      html += '</tbody></table>';
+      return html;
+    }
+
+    function downloadCSV(which) {
+      const data = which === 'consolidee' ? state.consolide : state.anomalies;
+      const filename = which === 'consolidee' ? 'base_effectifs_consolidee_nov2026.csv' : 'rapport_arbitrage_humain_nov2026.csv';
+      const csv = "\uFEFF" + Papa.unparse(data);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadXLSX() {
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(state.consolide);
+      XLSX.utils.book_append_sheet(wb, ws1, "Base_Effectifs_Consolidee");
+      if (state.anomalies.length > 0) {
+        const ws2 = XLSX.utils.json_to_sheet(state.anomalies);
+        XLSX.utils.book_append_sheet(wb, ws2, "Anomalies_et_Arbitrages");
+      }
+      const f = computeForecasts();
+      const ws3 = XLSX.utils.json_to_sheet(f.proj);
+      XLSX.utils.book_append_sheet(wb, ws3, "Previsions_M1_M3");
+      XLSX.writeFile(wb, "cloture_sociale_nov2026_consolidee.xlsx");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+﻿matricule,nom,prenom,date_naissance,departement,site_geographique,type_contrat,statut_pro,date_entree,date_sortie,motif_mouvement,taux_activite_etp,salaire_brut_mensuel,prime_variable_mois,statut_presence_cloture
+,BERNARD,Jade,1976-07-11,IT,Nantes,CDI,Cadre,2025-05-12,,,1.0,4976.6,0.0,Actif
+,DIALLO,Camille,1998-11-03,RH,Lyon,CDI,Non-Cadre,2021-10-10,,,0.8,1829.57,0.0,Actif
+EMP-1143,BERNARD,Emma,1969-12-17,IT,Lyon,CDI,Cadre,2020-06-06,,,1.0,4640.2,0.0,Actif
+EMP-1091,GARCIA,HUGO,1966-07-24,Juridique,Nantes,CDI,Cadre,2013-02-08,,,1.0,5208.3,0.0,Actif
+EMP-1009,BONNET,Amina,1967-04-27,Finance,Lyon,CDI,Non-Cadre,2019-05-03,,,1.0,,0.0,Actif
+EMP-1098,SIMON,Yasmine,1983-09-01,Operations,Lyon,CDI,Non-Cadre,2016-02-15,,,0.8,2302.7,0.0,Actif
+,BERTRAND,Romain,1966-12-15,RH,Paris La Defense,CDI,Non-Cadre,2014-09-10,,,1.0,2854.34,0.0,Actif
+EMP-1017,BONNET,Océane,1995-01-04,IT,Paris La Defense,CDI,Non-Cadre,2016-01-08,,,1.0,3443.65,0.0,Actif
+EMP-1051,FAURE,Antoine,1992-11-07,Juridique,Bordeaux,CDI,Cadre,2015-11-03,,,0.8,4967.38,500.0,Actif
+EMP-1066,THOMAS,Sonia,1965-04-07,IT,Lille,CDI,Non-Cadre,2026-11-06,,Embauche,1.0,3308.84,250.0,Entree du mois
+EMP-1113,BERTRAND,David,1993-05-07,Commercial,Lyon,CDI,Non-Cadre,2014-04-13,,,1.0,3549.06,950.0,Actif
+EMP-1072,LAURENT,David,1991-03-24,IT,Paris La Defense,CDI,Cadre,2017-10-26,,,1.0,6265.26,500.0,Actif
+EMP-1059,DUPONT,Louise,1984-09-03,IT,Lyon,CDI,Cadre,2019-12-05,,,0.8,3386.71,0.0,Actif
+EMP-1129,LAURENT,Louise,1972-09-09,Operations,Lyon,CDI,Non-Cadre,2023-01-05,,,1.0,3247.77,0.0,Actif
+,SIMON,Sonia,1983-02-19,Finance,Paris La Defense,CDI,Non-Cadre,2022-11-13,,,1.0,2088.52,0.0,Actif
+EMP-1109,LAMBERT,Alice,1987-07-05,Operations,Lille,CDI,Cadre,2022-11-26,,,1.0,4794.25,1200.0,Actif
+EMP-1145,RICHARD,Amina,1981-08-22,Finance,Lille,CDI,Non-Cadre,2020-07-09,,,1.0,2686.02,250.0,Actif
+EMP-1012,PETIT,Hugo,1971-03-21,Marketing,Paris La Defense,CDI,Cadre,2019-10-03,,,1.0,4347.9,500.0,Actif
+EMP-1010,COHEN,Valérie,1984-04-21,RH,Paris La Defense,CDI,Non-Cadre,2020-03-09,,,1.0,2798.85,500.0,Actif
+EMP-1073,LEFEVRE,Antoine,2001-05-11,Juridique,Lyon,CDD,Non-Cadre,2026-08-08,2027-04-30,,1.0,3327.57,0.0,Actif
+EMP-1025,LEFEVRE,Gabriel,1975-05-15,Marketing,Lyon,CDI,Non-Cadre,2020-09-04,,,1.0,2424.71,0.0,Actif
+EMP-1139,PETIT,Sébastien,1982-10-10,Juridique,Bordeaux,CDI,Cadre,2021-04-05,2026-11-25,Rupture conventionnelle,1.0,5363.72,250.0,Sorti en cours de mois
+EMP-1102,DUPONT,Mehdi,1999-09-13,Commercial,Paris La Defense,CDI,Non-Cadre,2020-12-08,,,1.0,2733.02,600.0,Actif
+EMP-1140,DURAND,Céline,1986-09-12,RH,Lille,CDI,Non-Cadre,2022-04-26,,,1.0,2222.33,0.0,Actif
+EMP-1083,LAURENT,Emma,2000-05-03,Commercial,Paris La Defense,,Cadre,2026-07-20,,,1.0,8767.77,0.0,Actif
+EMP-1082,PETIT,Arthur,1980-08-04,Marketing,Lyon,CDD,Cadre,2020-02-19,,,0.8,6285.77,0.0,Actif
+EMP-1123,MOREAU,Léo,1966-01-10,IT,Paris La Defense,CDI,Cadre,2014-04-18,2026-11-08,Rupture conventionnelle,1.0,8778.42,0.0,Sorti en cours de mois
+EMP-1007,MOREL,Marie,1993-11-27,RH,Paris La Defense,CDI,Non-Cadre,2018-04-22,2026-11-12,Retraite,0.9,2337.52,0.0,Sorti en cours de mois
+EMP-1122,MARTINEZ,Thomas,1999-06-20,IT,Paris La Defense,CDI,Cadre,2024-12-10,,,1.0,4673.25,0.0,Actif
+EMP-1118,MOREAU,Sarah,1998-06-17,Marketing,Lyon,CDI,Cadre,2026-11-07,,,0.5,3079.76,0.0,Entree du mois
+EMP-1111,ANDRE,Jade,2004-05-15,RH,Paris La Defense,Stage,Stagiaire,2025-08-10,2027-05-28,,1.0,800.0,0.0,Actif
+EMP-1090,DUBOIS,Antoine,1993-12-10,Juridique,Paris La Defense,CDI,Non-Cadre,2021-09-16,,,0.9,2789.64,0.0,Actif
+EMP-1031,RICHARD,Océane,1990-11-19,Finance,Paris La Defense,CDD,Cadre,2026-04-22,2027-06-30,,1.0,6495.7,0.0,Actif
+EMP-1016,GIRARD,Céline,2004-09-20,Operations,Nantes,Stage,Stagiaire,2026-03-18,2027-05-28,,1.0,773.49,0.0,Actif
+EMP-1107,MANSOURI,Sébastien,1966-10-03,Commercial,Paris La Defense,,Non-Cadre,2017-04-24,,,1.0,2402.16,2100.0,Actif
+EMP-1085,DURAND,Océane,1977-11-07,IT,Paris La Defense,CDI,Non-Cadre,2015-04-06,2026-11-21,Demission,1.0,2446.97,0.0,Sorti en cours de mois
+EMP-1003,FAURE,Raphaël,2001-05-26,Finance,Lille,CDI,Cadre,2026-11-24,,,1.0,8107.29,0.0,Entree du mois
+EMP-1052,MARTINEZ,Alexandre,1985-02-27,IT,Paris La Defense,CDI,Non-Cadre,2023-05-08,,,1.0,,0.0,Actif
+EMP-1050,COHEN,Océane,1983-07-18,Commercial,Paris La Defense,CDD,Non-Cadre,2026-04-14,2027-05-30,,0.9,2970.53,600.0,Actif
+EMP-1095,RICHARD,Laura,1984-05-11,IT,Bordeaux,CDI,Non-Cadre,2026-09-27,,,1.0,2223.88,0.0,Actif
+EMP-1099,LAURENT,Fatou,1995-12-10,Finance,Paris La Defense,CDD,Non-Cadre,2026-08-16,2026-11-11,Fin de CDD,1.0,2813.31,0.0,Sorti en cours de mois
+EMP-1088,BERNARD,Thomas,1995-09-23,Operations,Lyon,CDI,Cadre,2014-09-08,,,1.0,8448.44,0.0,Actif
+EMP-1047,COHEN,Benoît,1976-05-02,Marketing,Lyon,CDI,Cadre,2021-09-22,,,1.0,7256.56,0.0,Actif
+EMP-1150,BONNET,Céline,2000-07-19,IT,Paris La Defense,CDI,Non-Cadre,2024-05-04,,,1.0,2656.63,500.0,Actif
+EMP-1027,VINCENT,Céline,1967-03-13,Finance,Lyon,CDI,Cadre,2026-11-10,,Embauche,1.0,3511.42,0.0,Entree du mois
+EMP-1117,LEVY,Lucas,1987-12-05,Commercial,Lyon,CDI,Non-Cadre,2018-12-14,,,1.0,2185.2,600.0,Actif
+EMP-1011,HADJADJ,Jade,1998-05-24,Juridique,Nantes,,Non-Cadre,2026-06-08,2027-02-30,,1.0,2926.88,250.0,Actif
+EMP-1026,MANSOURI,Fatou,1964-02-25,Finance,Paris La Defense,,Non-Cadre,2019-08-16,,,0.8,2658.43,0.0,Actif
+EMP-1065,MULLER,Jules,1980-02-16,IT,Paris La Defense,CDI,Non-Cadre,2013-06-08,,,1.0,2079.07,250.0,Actif
+EMP-1014,DUPONT,Laurent,1971-05-14,Commercial,Paris La Defense,CDI,Cadre,2026-11-25,,Embauche,0.5,2169.12,0.0,Entree du mois
+EMP-1135,NDIAYE,Antoine,2002-07-04,RH,Lyon,CDD,Non-Cadre,2025-07-15,,,1.0,3239.64,0.0,Suspendu (Conge long)
+EMP-1058,MOREL,Aurélie,1997-08-21,Finance,Lyon,CDI,Cadre,2016-12-10,,,1.0,4418.0,0.0,Actif
+EMP-1037,TRAORE,Alexandre,1980-01-03,Marketing,Paris La Defense,CDI,Cadre,2013-01-11,,,0.9,,0.0,Actif
+EMP-1070,GARCIA,Sébastien,1971-10-26,Commercial,Paris La Defense,CDI,Non-Cadre,2019-11-12,,,1.0,2111.6,1400.0,Actif
+EMP-1081,MOREAU,David,2004-08-04,Operations,Nantes,Stage,Stagiaire,2026-08-16,2027-04-28,,1.0,1090.18,0.0,Actif
+EMP-1086,MULLER,Camille,1992-12-20,Operations,Paris La Defense,CDI,Cadre,2016-05-23,,,1.0,5990.54,0.0,Actif
+EMP-1104,LEVY,Lucie,1985-02-28,Commercial,Lille,CDI,Cadre,01/08/2021,,,1.0,7978.71,0.0,Actif
+EMP-1093,MOREL,Pierre,1975-10-14,Finance,Lyon,CDI,Cadre,2014-08-12,,,1.0,6864.36,0.0,Actif
+EMP-1041,LAURENT,Romain,1979-03-26,Marketing,Nantes,CDI,Cadre,2026-11-02,,Embauche,1.0,7797.09,0.0,Entree du mois
+EMP-1075,MARTIN,Nicolas,1997-04-03,IT,Paris La Defense,CDI,Cadre,2022-09-25,,,1.0,4779.19,0.0,Actif
+EMP-1053,BERNARD,Emma,1966-04-16,Commercial,Paris La Defense,CDI,Non-Cadre,2026-11-16,,Embauche,1.0,2966.91,0.0,Entree du mois
+EMP-1124,MANSOURI,Mehdi,1990-10-24,Commercial,Lyon,CDI,Cadre,2023-02-27,,,1.0,7350.98,950.0,Actif
+EMP-1035,BENALI,Romain,1964-11-27,Finance,Lyon,CDI,Cadre,2014-03-09,,,1.0,6439.39,500.0,Actif
+,BERNARD,Thomas,1988-04-12,Operations,Paris La Defense,CDI,Non-Cadre,2021-03-17,,,1.0,3363.78,0.0,Actif
+EMP-1049,MULLER,Ibrahim,1984-07-23,RH,Paris La Defense,,Non-Cadre,2025-07-22,2027-04-30,,0.8,1994.79,0.0,Actif
+EMP-1057,NDIAYE,Romain,1991-09-15,Operations,Nantes,CDD,Non-Cadre,2025-08-09,,,1.0,3395.81,500.0,Suspendu (Conge long)
+EMP-1148,BONNET,Adam,1971-01-16,Operations,Lille,CDI,Cadre,2015-07-18,,,1.0,7459.17,0.0,Actif
+EMP-1144,BONNET,Adam,2000-10-03,Finance,Paris La Defense,Alternance,Non-Cadre,2026-11-07,2027-10-31,Embauche,1.0,1768.34,0.0,Entree du mois
+EMP-1071,DUPONT,Lucie,1964-07-27,Commercial,Lyon,CDI,Non-Cadre,2018-11-27,,,1.0,,950.0,Actif
+EMP-1079,LEROY,Sarah,1994-05-24,Operations,Bordeaux,CDD,Non-Cadre,2026-11-21,2027-05-31,Embauche,1.0,2934.38,250.0,Entree du mois
+EMP-1087,ANDRE,David,1968-11-08,Commercial,Bordeaux,CDI,Cadre,2022-11-26,,,1.0,8396.73,2100.0,Actif
+,BONNET,Nadia,1967-01-19,Commercial,Lille,CDD,Cadre,2025-01-17,2027-01-30,,1.0,6026.98,1400.0,Actif
+EMP-1008,SIMON,Océane,1998-12-08,Operations,Paris La Defense,CDI,Non-Cadre,2020-11-23,,,1.0,2295.1,0.0,Actif
+EMP-1004,MOREL,Youssef,1973-04-25,IT,Paris La Defense,CDI,Cadre,2019-02-12,,,1.0,5283.95,0.0,Actif
+EMP-1033,BONNET,Antoine,1968-01-15,IT,Nantes,CDI,Non-Cadre,2014-02-18,,,1.0,2981.74,250.0,Actif
+EMP-1038,BERTRAND,Fatou,1974-12-15,Marketing,Paris La Defense,CDI,Non-Cadre,2021-01-04,,,1.0,2877.52,0.0,Actif
+EMP-1043,THOMAS,Marie,1994-04-07,Finance,Paris La Defense,CDI,Non-Cadre,2018-05-27,,,1.0,3274.88,0.0,Actif
+EMP-1103,MULLER,Raphaël,1966-06-24,Marketing,Bordeaux,CDD,Non-Cadre,2026-03-16,2027-01-30,,1.0,2759.46,0.0,Actif
+EMP-1127,LEROY,Hugo,2004-10-01,Commercial,Lyon,,Non-Cadre,2025-03-26,2027-09-30,,1.0,1185.4,0.0,Actif
+EMP-1055,DURAND,Sophie,1991-04-06,IT,Paris La Defense,CDI,Non-Cadre,2021-08-02,,,0.8,2604.93,500.0,Actif
+EMP-1120,VINCENT,Céline,1999-06-03,Finance,Paris La Defense,CDI,Cadre,2021-09-04,,,1.0,7690.61,0.0,Actif
+EMP-1101,NDIAYE,Youssef,1981-01-10,Commercial,Paris La Defense,CDD,Non-Cadre,2025-03-15,,,1.0,3139.08,1400.0,Suspendu (Conge long)
+EMP-1121,BERTRAND,Mehdi,2001-07-27,IT,Paris La Defense,CDI,Cadre,2020-11-08,,,1.0,6884.31,0.0,Actif
+EMP-1032,DIALLO,Camille,1991-06-15,Commercial,Lille,CDI,Non-Cadre,2019-03-22,,,1.0,2521.28,600.0,Actif
+EMP-1136,DUPONT,Pauline,1993-07-14,IT,Paris La Defense,CDI,Cadre,2019-06-22,,,1.0,7366.95,0.0,Actif
+EMP-1064,ANDRE,Céline,1975-01-09,Juridique,Bordeaux,CDI,Cadre,2020-06-11,,,1.0,5509.25,0.0,Actif
+EMP-1046,GARCIA,Chloé,1991-06-24,Commercial,La Défense,CDI,Non-Cadre,2022-09-04,,,1.0,3229.64,950.0,Actif
+EMP-1116,BERTRAND,Océane,1972-11-04,Commercial,Lille,CDI,Non-Cadre,2013-05-26,,,1.0,3405.11,2100.0,Actif
+EMP-1133,VINCENT,Julie,1991-11-04,Operations,Lyon,CDI,Non-Cadre,2014-02-11,,,1.0,2785.4,0.0,Actif
+EMP-1030,GARCIA,Manon,1968-11-28,IT,Paris La Defense,CDI,Non-Cadre,2022-04-19,,,1.0,2402.81,0.0,Actif
+EMP-1126,FONTAINE,Léo,1998-11-12,IT,Bordeaux,CDI,Cadre,2019-02-28,,,1.0,3820.92,0.0,Actif
+EMP-1149,HADJADJ,Lucie,1986-02-13,Commercial,Bordeaux,CDI,Non-Cadre,2019-01-15,,,1.0,3342.65,0.0,Actif
+EMP-1138,MOREAU,Stéphane,1999-01-19,Commercial,Paris La Defense,CDD,Cadre,2026-02-14,2027-03-30,,1.0,,1400.0,Actif
+EMP-1061,COHEN,Céline,1988-08-01,RH,Paris La Defense,CDI,Non-Cadre,2025-07-28,2026-11-30,Rupture conventionnelle,1.0,3464.11,0.0,Sorti en cours de mois
+EMP-1019,GARCIA,Alexandre,1991-04-18,Marketing,Lyon,CDI,Non-Cadre,2016-12-10,,,1.0,3182.9,500.0,Sorti en cours de mois
+EMP-1084,BENALI,Sonia,1988-08-15,Juridique,Lille,CDI,Non-Cadre,2019-05-19,,,1.0,2496.03,250.0,Actif
+EMP-1142,MOREL,Inès,1983-06-12,Commercial,Lyon,CDI,Cadre,2022-11-13,,,1.0,3532.36,350.0,Actif
+EMP-1067,DIALLO,Emma,1971-10-07,Commercial,Paris La Defense,Stage,Stagiaire,2025-06-06,,,1.0,4150.0,600.0,Actif
+EMP-1039,LAURENT,Sophie,1998-01-27,Commercial,Paris La Defense,Contrat Duree Indeterminee,Non-Cadre,2018-07-05,,,0.8,2083.06,1400.0,Actif
+EMP-1110,MICHEL,Inès,1969-10-28,Finance,Lille,CDI,Cadre,2016-08-19,,,1.0,5527.48,500.0,Actif
+EMP-1106,RICHARD,Mamadou,1985-11-28,Commercial,Lille,CDI,Non-Cadre,2023-12-25,,,1.0,2850.43,600.0,Actif
+EMP-1062,ROUX,Julie,1981-07-16,RH,Nantes,CDD,Non-Cadre,2026-03-27,2027-04-30,,1.0,2093.54,0.0,Actif
+EMP-1024,PETIT,Sébastien,1970-01-13,Operations,Lyon,C.D.I.,Non-Cadre,2016-04-07,,,1.0,3142.32,0.0,Actif
+EMP-1001,MOREL,Camille,1979-04-05,Commercial,Lille,CDI,Non-Cadre,2024-09-03,,,1.0,3154.71,2100.0,Actif
+EMP-1119,DIALLO,Pierre,1982-12-28,Commercial,Paris La Defense,CDI,Cadre,2020-02-05,,,1.0,,0.0,Actif
+EMP-1146,NDIAYE,Sonia,1971-06-14,Operations,Nantes,CDI,Non-Cadre,2023-10-16,,,1.0,2216.33,500.0,Actif
+EMP-1134,MOREAU,Manon,1981-10-21,Operations,Paris La Defense,CDI,Cadre,2018-07-20,,,1.0,6602.43,500.0,Actif
+EMP-1105,LAURENT,Pauline,1968-08-26,Commercial,Bordeaux,CDD,Cadre,2026-11-21,2027-05-31,Embauche,1.0,8636.78,600.0,Entree du mois
+EMP-1089,MOREL,Valérie,1973-02-02,Finance,Bordeaux,CDI,Cadre,2022-12-27,,,1.0,4379.39,0.0,Actif
+EMP-1132,ROUX,Alexandre,2003-01-24,IT,Paris La Defense,CDD,Non-Cadre,2026-08-21,2027-01-30,,1.0,3224.84,500.0,Actif
+EMP-1077,  LEVY ,Alice,1987-08-18,Operations,Paris La Defense,CDI,Non-Cadre,2024-09-11,,,1.0,2846.38,0.0,Actif
+EMP-1078,ANDRE,David,1981-05-09,Marketing,Nantes,CDI,Cadre,2016-06-04,,,1.0,4721.85,500.0,Actif
+EMP-1128,HADJADJ,Manon,1977-10-07,Commercial,Lyon,CDI,Cadre,2018-03-26,,,1.0,7809.18,350.0,Actif
+EMP-1034,BERTRAND,Lucie,1972-06-03,Commercial,Paris La Defense,CDI,Non-Cadre,2017-03-15,,,1.0,3368.91,600.0,Actif
+EMP-1042,DUPONT,Nadia,1990-11-28,Marketing,Lyon,CDI,Cadre,2017-03-26,,,80.0,7395.8,0.0,Actif
+EMP-1114,FOURNIER,Julien,1982-01-27,Finance,Nantes,CDI,Non-Cadre,2013-10-28,,,1.0,3037.34,0.0,Actif
+EMP-1096,MANSOURI,Amina,1993-07-02,Juridique,Paris La Defense,CDD,Cadre,2026-08-25,2027-01-30,,0.5,2247.09,0.0,Actif
+EMP-1094,BONNET,Youssef,1970-03-11,RH,Nantes,CDI,Non-Cadre,2017-11-13,,,1.0,,0.0,Actif
+EMP-1012,PETIT,Hugo,1971-03-21,Marketing,Paris La Defense,CDI,Cadre,2019-10-03,,,1.0,4347.9,500.0,Actif
+EMP-1115,GARCIA,Valérie,1995-05-25,Finance,Paris La Defense,CDI,Non-Cadre,2026-09-15,2026-06-30,,1.0,3248.29,250.0,Actif
+EMP-1076,DIALLO,Yasmine,1995-08-26,Operations,Paris La Defense,CDI,Non-Cadre,2016-07-23,,,1.0,2075.86,0.0,Actif
+EMP-1045,MANSOURI,Ibrahim,1985-01-04,RH,Bordeaux,CDI,Non-Cadre,2015-10-09,,,1.0,3365.56,0.0,Actif
+emp 1002,BERNARD,Lucas,1969-04-08,IT,Paris La Defense,CDI,Non-Cadre,2021-04-23,,,1.0,2808.03,0.0,Actif
+EMP-1092,MOREL,Sonia,2000-01-25,Commercial,Paris La Defense,CDI,Cadre,2026-11-18,,Embauche,1.0,7508.22,950.0,Entree du mois
+EMP-1054,COHEN,Benoît,1976-12-23,Commercial,Bordeaux,CDI,Non-Cadre,2016-03-21,,,1.0,2625.97,950.0,Actif
+EMP-1125,MULLER,Romain,1981-01-23,RH,Paris La Defense,CDI,Non-Cadre,2020-04-28,,,1.0,2605.79,0.0,Actif
+EMP-1097,HADJADJ,Louise,1972-05-15,Finance,Lyon,CDD,Cadre,2025-01-21,2027-05-30,,1.0,8168.49,0.0,Actif
+EMP-1013,GARCIA,Karim,1993-09-09,Commercial,Paris La Defense,CDI,Non-Cadre,2023-12-04,,,1.0,3506.62,0.0,Actif
+EMP-1006,LEFEBVRE,Julien,1968-01-22,Operations,Paris La Defense,CDI,Non-Cadre,2014-04-28,,,1.0,2391.85,0.0,Actif
+EMP-1023,DIALLO,Raphaël,1990-04-04,IT,Paris La Defense,CDI,Cadre,2018-07-14,,,0.9,3612.36,0.0,Actif
+EMP-1020,BENALI,Antoine,1992-02-08,Commercial,Nantes,CDI,Non-Cadre,2013-10-18,,,1.0,2387.05,600.0,Actif
+EMP-1100,LAURENT,Nicolas,1988-04-20,RH,Paris La Defense,CDI,Non-Cadre,2026-02-09,,,1.0,2812.36,0.0,Actif
+EMP-1022,NDIAYE,Hugo,1979-05-22,Commercial,Lille,CDI,Non-Cadre,2015-12-19,,,1.0,2778.12,1400.0,Suspendu (Conge long)
+EMP-1074,BERNARD,Youssef,1995-06-06,Commercial,Lille,CDI,Non-Cadre,2025-05-11,,,0.8,2225.06,600.0,Sorti en cours de mois
+1018,TRAORE,Manon,1968-09-25,Finance,Paris La Defense,CDI,Non-Cadre,2020-09-06,,,1.0,2238.64,500.0,Actif
+EMP-1137,LAURENT,Mehdi,1994-02-03,IT,Paris La Defense,CDI,Non-Cadre,2019-02-24,,,1.0,3297.66,0.0,Actif
+EMP-1063,MANSOURI,Océane,1965-07-19,Operations,Paris-LD,CDI,Cadre,2014-11-14,,,1.0,6491.28,0.0,Actif
+EMP-1028,LEFEVRE,Adam,1999-11-23,IT,Lille,CDI,Cadre,2021-04-02,,,1.0,6079.36,0.0,Actif
+EMP-1048,LEFEVRE,Élodie,1968-11-11,Commercial,Paris La Defense,CDI,Cadre,2026-02-24,2026-11-13,,1.0,6802.72,2100.0,Sorti en cours de mois
+EMP-1080,LEFEBVRE,Léo,1982-04-12,Operations,Paris La Defense,CDD,Non-Cadre,2025-05-02,2027-01-30,,1.0,2319.16,0.0,Actif
+EMP-1040,FONTAINE,Alice,1966-06-07,RH,Paris La Defense,CDI,Non-Cadre,2014-06-25,,,0.8,2458.48,500.0,Actif
+EMP-1147,ROUX,Lucas,1989-10-02,IT,Lille,CDI,Non-Cadre,2016-03-25,,,1.0,2061.53,0.0,Actif
+EMP-1021,ROUX,Mathilde,1964-02-23,Finance,Paris La Defense,CDI,Non-Cadre,2014-01-28,,,1.0,,0.0,Actif
+EMP-1141,HADJADJ,Sébastien,2003-10-22,Operations,Paris La Defense,Stage,Stagiaire,2025-10-22,2027-03-28,,1.0,982.07,0.0,Actif
+EMP-1131,ROBERT,Nadia,1994-08-25,IT,Paris La Defense,CDI,Cadre,2026-11-05,,Embauche,1.0,5418.81,250.0,Entree du mois
+EMP-1108,DURAND,Pauline,2004-12-28,Juridique,Lille,Alternance,Non-Cadre,2026-01-02,2027-08-30,,1.0,1220.36,0.0,Actif
+EMP-1060,MULLER,Manon,1990-06-18,Commercial,Paris La Defense,CDI,Non-Cadre,2016-07-13,,,1.0,2748.89,0.0,Actif
+EMP-1056,DUBOIS,Valérie,1993-03-26,Marketing,Lyon,CDI,Non-Cadre,2021-10-11,,,1.0,2746.96,250.0,Actif
+EMP-1050,COHEN,Océane,1983-07-18,Marketing,Paris La Defense,CDD,Non-Cadre,2026-04-14,2027-05-30,,0.9,2970.53,600.0,Actif
+,HADJADJ,Louise,1972-05-15,Finance,Lyon,CDD,Cadre,2025-01-21,2027-05-30,,1.0,8168.49,0.0,Actif
+EMP-1069,LEFEBVRE,David,1968-10-23,Commercial,Paris La Defense,CDI,Non-Cadre,2014-12-25,,,1.0,3295.86,350.0,Actif
+EMP-1036,DURAND,Sophie,1999-03-09,IT,Lyon,CDI,Non-Cadre,2022-04-22,,,1.0,2472.63,0.0,Actif
+EMP-1130,DAVID,Élodie,2001-06-01,Commercial,Lyon,Alternance,Non-Cadre,2025-12-14,2027-09-30,,1.0,1271.97,0.0,Actif
